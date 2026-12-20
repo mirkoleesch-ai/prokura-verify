@@ -6,6 +6,14 @@ This package is not the hosted Prokura gate. Keys are generated on this machine.
 
 ## Quickstart
 
+Zero-setup, once the package is on npm:
+
+```bash
+npx prokura-guard --cap 50 --currency EUR --payees stripe.com,mollie.com --tools create_refund,pay_invoice -- node your-mcp-server.js
+```
+
+Contributors, from a clone:
+
 ```bash
 cd guard && npm install && npm run build
 node dist/cli.js --cap 50 --currency EUR --payees stripe.com,mollie.com --tools create_refund,pay_invoice -- node your-mcp-server.js
@@ -46,7 +54,7 @@ A `tools/call` with neither amount nor payee is treated as a non-payment tool: e
 ```
 
 ```bash
-prokura-guard --config guard.json
+npx prokura-guard --config guard.json
 ```
 
 CLI flags override the file.

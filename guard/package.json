@@ -1,8 +1,27 @@
 {
-  "name": "@prokura/guard",
+  "name": "prokura-guard",
   "version": "0.1.0",
   "description": "Zero-signup local MCP spending guardrail. Wraps any stdio MCP server, enforces a deterministic mandate, and writes an offline-verifiable Nachweis.",
   "license": "Apache-2.0",
+  "homepage": "https://prokura.network",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/prokura-network/prokura-verify.git",
+    "directory": "guard"
+  },
+  "bugs": {
+    "url": "https://github.com/prokura-network/prokura-verify/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "payments",
+    "guardrail",
+    "ai-agents",
+    "mandate",
+    "nachweis",
+    "prokura"
+  ],
   "type": "module",
   "bin": {
     "prokura-guard": "./dist/cli.js"
@@ -13,7 +32,7 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": ["dist", "LICENSE", "README.md"],
   "engines": {
     "node": ">=20"
   },
@@ -21,7 +40,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
-    "start": "tsx src/cli.ts"
+    "start": "tsx src/cli.ts",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "dependencies": {
     "canonicalize": "^2.1.0"
