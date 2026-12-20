@@ -1,0 +1,154 @@
+{
+  "format": "nachweis/v1",
+  "note": "SYNTHETIC test data signed with a throwaway key. Not issued by Prokura. An allow is followed by a revocation whose receivedAt (operator clock) is after the execution record's statusAtSubmission.readAt and before the execution record's createdAt, while that read records revocationSeq 0: the read saw no revocation, and the revocation arrived after it. The execution was submitted to the rail (railRef is set). The offline verifiers check integrity and signatures, and when these fields are present that they are well-formed. This ordering is revocationRead=OK, because the revocation was not received before the read. The verifiers do not re-run the gate, check status lists, or decide whether the rail could still have stopped the payment (docs/nachweis-format.md §3.8 and §7).",
+  "exportedAt": "2026-04-01T10:00:06.000Z",
+  "subject": "M1-EXEC",
+  "records": [
+    {
+      "mandateId": "M1",
+      "agentId": "did:key:z6MkkgBHKAUPk5SG7uFKcieRLrweo8pUUSbTkhFHFX1ionau",
+      "principalId": "did:web:example.org",
+      "rail": "mollie",
+      "amount": "9.00",
+      "currency": "EUR",
+      "payee": {
+        "type": "domain",
+        "value": "example.org"
+      },
+      "stepUp": null,
+      "v": 2,
+      "agentName": "gap-agent",
+      "id": "M1-ALLOW",
+      "kind": "pay",
+      "refId": null,
+      "decision": "allow",
+      "reasons": [
+        "OK"
+      ],
+      "gateState": {
+        "now": "2026-04-01T10:00:00.000Z",
+        "spentThisPeriod": "0.00",
+        "seenInvoiceHashes": [],
+        "seenNonces": [],
+        "revocationBit": false,
+        "credentialProofValid": true,
+        "stepUpApproved": false
+      },
+      "intent": {
+        "mandateId": "M1",
+        "agentId": "did:key:z6MkkgBHKAUPk5SG7uFKcieRLrweo8pUUSbTkhFHFX1ionau",
+        "amount": "9.00",
+        "currency": "EUR",
+        "payee": {
+          "type": "domain",
+          "value": "example.org"
+        },
+        "purpose": "software",
+        "reference": {},
+        "rail": "mollie",
+        "protocol": "ap2",
+        "nonce": "gap-allow-nonce-01",
+        "createdAt": "2026-04-01T10:00:00.000Z",
+        "agentSignature": "djn1ayLiFu6jVWFyLFCMYsJ1S3bXUjLrtyA1xBXub78VD6ZgSA0pTgc_2TsJaau3M3cXDqfrt2CltEeKSyNtDg=="
+      },
+      "intentHash": "sha256:8b603370971e63902b8504771b6d15d979de4da43380e35ea8682bbfa33a9462",
+      "railRef": null,
+      "railStatus": null,
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "createdAt": "2026-04-01T10:00:00.500Z",
+      "mandateSeq": 1,
+      "mandatePrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "9810addd694c469b9625b88ae06385a98aaae17809bb8560ce9a4bfb1f986d85",
+      "signature": "k-1OKwuEJIVzB-LBa-Gg-fN0rYyI43z2rb6rlI6sMRQUWcRqSg-rY1rw33rFRjnpYQrQitZZ4-fIJUKERh40CQ=="
+    },
+    {
+      "id": "M1-REVOKE",
+      "kind": "revocation",
+      "refId": null,
+      "mandateId": "M1",
+      "agentId": null,
+      "principalId": "did:web:example.org",
+      "intent": null,
+      "intentHash": null,
+      "decision": null,
+      "reasons": [],
+      "stepUp": null,
+      "gateState": null,
+      "rail": null,
+      "railRef": null,
+      "railStatus": null,
+      "amount": null,
+      "currency": null,
+      "payee": null,
+      "createdAt": "2026-04-01T10:00:03.500Z",
+      "v": 2,
+      "mandateSeq": 2,
+      "mandatePrevHash": "9810addd694c469b9625b88ae06385a98aaae17809bb8560ce9a4bfb1f986d85",
+      "agentName": null,
+      "prevHash": "9810addd694c469b9625b88ae06385a98aaae17809bb8560ce9a4bfb1f986d85",
+      "requestedBy": "did:web:example.org",
+      "receivedAt": "2026-04-01T10:00:03.000Z",
+      "receivedAtClock": "operator",
+      "revocationSeq": 1,
+      "hash": "fa317624d1a90b8a0af77077904d9c551d86f39d4d56541145e26ab9e7ad8123",
+      "signature": "33bpgeWkXOgGTYg3WMP7GmWx30DXa6MJcnyIK0zppBa0d_xlXc-PKHuzz2rABlcJPdKWJ9qOJYPyIqCGQyUFBQ=="
+    },
+    {
+      "mandateId": "M1",
+      "agentId": "did:key:z6MkkgBHKAUPk5SG7uFKcieRLrweo8pUUSbTkhFHFX1ionau",
+      "principalId": "did:web:example.org",
+      "rail": "mollie",
+      "amount": "9.00",
+      "currency": "EUR",
+      "payee": {
+        "type": "domain",
+        "value": "example.org"
+      },
+      "stepUp": null,
+      "v": 2,
+      "agentName": "gap-agent",
+      "id": "M1-EXEC",
+      "kind": "execution",
+      "refId": "M1-ALLOW",
+      "decision": null,
+      "reasons": [],
+      "gateState": null,
+      "intent": {
+        "mandateId": "M1",
+        "agentId": "did:key:z6MkkgBHKAUPk5SG7uFKcieRLrweo8pUUSbTkhFHFX1ionau",
+        "amount": "9.00",
+        "currency": "EUR",
+        "payee": {
+          "type": "domain",
+          "value": "example.org"
+        },
+        "purpose": "software",
+        "reference": {},
+        "rail": "mollie",
+        "protocol": "ap2",
+        "nonce": "gap-allow-nonce-01",
+        "createdAt": "2026-04-01T10:00:00.000Z",
+        "agentSignature": "djn1ayLiFu6jVWFyLFCMYsJ1S3bXUjLrtyA1xBXub78VD6ZgSA0pTgc_2TsJaau3M3cXDqfrt2CltEeKSyNtDg=="
+      },
+      "intentHash": "sha256:8b603370971e63902b8504771b6d15d979de4da43380e35ea8682bbfa33a9462",
+      "railRef": "tr_gap_1",
+      "railStatus": null,
+      "prevHash": "fa317624d1a90b8a0af77077904d9c551d86f39d4d56541145e26ab9e7ad8123",
+      "createdAt": "2026-04-01T10:00:05.500Z",
+      "mandateSeq": 3,
+      "mandatePrevHash": "fa317624d1a90b8a0af77077904d9c551d86f39d4d56541145e26ab9e7ad8123",
+      "statusAtSubmission": {
+        "readAt": "2026-04-01T10:00:02.000Z",
+        "revocationSeq": 0
+      },
+      "hash": "3a17e445307e035fcdf2f6521fe92a5d6d287f76815adfb5caaef87d2c489b12",
+      "signature": "N6x6LXlFpzyZllG903oQKN8IQeoFlH4n30wbGlj7wJV9EPvZNfhE7zgOz3mdP_MjgkAbDqtzj9fh9fu_TYhxDw=="
+    }
+  ],
+  "server": "did:key:z6MkuGhWQDMNrX2ouZMKg6dTLTFKsnV2EffrKx9XR6r1ExUX",
+  "proof": {
+    "type": "Ed25519Canonical",
+    "verificationMethod": "did:key:z6MkuGhWQDMNrX2ouZMKg6dTLTFKsnV2EffrKx9XR6r1ExUX",
+    "signature": "dLVlckuhjfLn5DGM6snobL-EfLbVczhouzB73RRqmrueTrxETxVVQWLgFzC38HylIKdESdZCEJDI08uPt7F1Cw=="
+  }
+}

@@ -10,6 +10,7 @@
 //   fixtures/synthetic-revocation-equal-seq.json  receivedAt equals readAt; revocationSeq decides LAG
 //   fixtures/synthetic-revocation-not-compared.json  revocation omits receivedAt and revocationSeq
 //   fixtures/synthetic-revocation-reflected.json revocation received before submission, reflected in the read
+//   fixtures/synthetic-revocation-after-read.json revocation received after the status read, before the execution was recorded
 // None of this is production data: it is signed with throwaway keys made here.
 // Real data lives in nachweis-demo-*.json and root-*.json.
 // Pass --only=parent-revocation to rewrite just that fixture (do not regenerate the others by accident).
@@ -59,6 +60,10 @@ if (onlyArg === "revocation-not-compared") {
 }
 if (onlyArg === "revocation-reflected") {
   writeRevocationReflected();
+  process.exit(0);
+}
+if (onlyArg === "revocation-after-read") {
+  writeRevocationAfterRead();
   process.exit(0);
 }
 if (onlyArg === "rotation-boundary") {
@@ -633,6 +638,7 @@ writeParentRevocation();
 writeRevocationGap();
 writeRevocationEqualSeq();
 writeRevocationNotCompared();
+writeRevocationAfterRead();
 writeRotationBoundary();
 
 // Same chain as the revocation-gap vector, with the receipt fields and times varied.
@@ -807,6 +813,23 @@ function writeRevocationNotCompared(): void {
     readAt: "2026-04-01T10:00:04.000Z",
     receipt: { requestedBy: "did:web:example.org" },
     note: "SYNTHETIC test data signed with a throwaway key. Not issued by Prokura. An allow is followed by a revocation that names requestedBy and omits receivedAt and revocationSeq, then an execution with statusAtSubmission. The revocation cannot be ordered against the read, so revocationRead=NOT_COMPARED. NOT_COMPARED is not OK and does not fail the export (docs/nachweis-format.md §3.8). It is not the receipt resolver's NOT_CHECKED (§8.4).",
+  });
+}
+
+function writeRevocationAfterRead(): void {
+  writeRevocationOrdering({
+    file: "../../fixtures/synthetic-revocation-after-read.json",
+    exportedAt: "2026-04-01T10:00:06.000Z",
+    revocationCreatedAt: "2026-04-01T10:00:03.500Z",
+    executionCreatedAt: "2026-04-01T10:00:05.500Z",
+    readAt: "2026-04-01T10:00:02.000Z",
+    receipt: {
+      requestedBy: "did:web:example.org",
+      receivedAt: "2026-04-01T10:00:03.000Z",
+      receivedAtClock: "operator",
+      revocationSeq: 1,
+    },
+    note: "SYNTHETIC test data signed with a throwaway key. Not issued by Prokura. An allow is followed by a revocation whose receivedAt (operator clock) is after the execution record's statusAtSubmission.readAt and before the execution record's createdAt, while that read records revocationSeq 0: the read saw no revocation, and the revocation arrived after it. The execution was submitted to the rail (railRef is set). The offline verifiers check integrity and signatures, and when these fields are present that they are well-formed. This ordering is revocationRead=OK, because the revocation was not received before the read. The verifiers do not re-run the gate, check status lists, or decide whether the rail could still have stopped the payment (docs/nachweis-format.md §3.8 and §7).",
   });
 }
 
