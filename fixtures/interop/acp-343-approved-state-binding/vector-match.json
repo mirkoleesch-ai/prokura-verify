@@ -1,0 +1,69 @@
+{
+  "format": "acp-approved-state-binding/v1",
+  "note": "SYNTHETIC interop test data signed with a throwaway key. Not issued by Prokura. TEST KEY labels: acp-343-approved-state-binding/buyer and /seller. Approved state is RFC 8785 canonical JSON of { total, currency, line_items, merchant, allowance }. Amounts are integer minor units. Match vector: live session equals the buyer-approved state. /complete charges. Buyer signed the approved state; seller signed the complete receipt.",
+  "vector": "match",
+  "buyer": "did:key:z6Mkn9rRyosTG2jAJPJc5qJzTjkLfndHXwndxxZPkFQLAv7v",
+  "seller": "did:key:z6Mkhcf31BXFL6aVum8iLUxvfohqKF6vrmQVchNGsQFVtruu",
+  "server": "did:key:z6Mkhcf31BXFL6aVum8iLUxvfohqKF6vrmQVchNGsQFVtruu",
+  "approved_state": {
+    "total": 9500,
+    "currency": "usd",
+    "line_items": [
+      {
+        "id": "li_notebook",
+        "quantity": 1,
+        "total": 8000
+      },
+      {
+        "id": "li_shipping",
+        "quantity": 1,
+        "total": 1500
+      }
+    ],
+    "merchant": "merchant.example",
+    "allowance": {
+      "max_amount": 9500,
+      "currency": "usd",
+      "merchant_id": "merchant.example",
+      "checkout_session_id": "cs_acp343_0001",
+      "expires_at": "2026-12-22T10:00:00.000Z"
+    }
+  },
+  "canonical": "{\"allowance\":{\"checkout_session_id\":\"cs_acp343_0001\",\"currency\":\"usd\",\"expires_at\":\"2026-12-22T10:00:00.000Z\",\"max_amount\":9500,\"merchant_id\":\"merchant.example\"},\"currency\":\"usd\",\"line_items\":[{\"id\":\"li_notebook\",\"quantity\":1,\"total\":8000},{\"id\":\"li_shipping\",\"quantity\":1,\"total\":1500}],\"merchant\":\"merchant.example\",\"total\":9500}",
+  "approved_state_hash": "sha256:d17215ecd4c094d245148a21c76791a5a75d3a078086e01c9243d522b3ba8ac6",
+  "buyer_signature": "1aNc__nwdSGnU11KMkRs09hHixTpySsusri1BGZwJ8uqpQO4ZGS6qmApvPDXqJ_vJTyy1093alQIQ2aPaANeAA==",
+  "live_session": {
+    "total": 9500,
+    "currency": "usd",
+    "line_items": [
+      {
+        "id": "li_notebook",
+        "quantity": 1,
+        "total": 8000
+      },
+      {
+        "id": "li_shipping",
+        "quantity": 1,
+        "total": 1500
+      }
+    ],
+    "merchant": "merchant.example",
+    "allowance": {
+      "max_amount": 9500,
+      "currency": "usd",
+      "merchant_id": "merchant.example",
+      "checkout_session_id": "cs_acp343_0001",
+      "expires_at": "2026-12-22T10:00:00.000Z"
+    }
+  },
+  "live_session_canonical": "{\"allowance\":{\"checkout_session_id\":\"cs_acp343_0001\",\"currency\":\"usd\",\"expires_at\":\"2026-12-22T10:00:00.000Z\",\"max_amount\":9500,\"merchant_id\":\"merchant.example\"},\"currency\":\"usd\",\"line_items\":[{\"id\":\"li_notebook\",\"quantity\":1,\"total\":8000},{\"id\":\"li_shipping\",\"quantity\":1,\"total\":1500}],\"merchant\":\"merchant.example\",\"total\":9500}",
+  "live_session_hash": "sha256:d17215ecd4c094d245148a21c76791a5a75d3a078086e01c9243d522b3ba8ac6",
+  "complete": {
+    "charged": true,
+    "recalculated": false,
+    "approved_state_hash": "sha256:d17215ecd4c094d245148a21c76791a5a75d3a078086e01c9243d522b3ba8ac6",
+    "live_session_hash": "sha256:d17215ecd4c094d245148a21c76791a5a75d3a078086e01c9243d522b3ba8ac6",
+    "timestamp": "2026-12-22T09:00:02.000Z",
+    "signature": "xIrG-UcXUfavi2TkoD3oJ68h84yba2BedQViDA9Bh_w-B6ms3x_5t3hprRr0LyXD46rn3wX8j3Xo_mgYJgJqDQ=="
+  }
+}

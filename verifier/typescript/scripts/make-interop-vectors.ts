@@ -5,6 +5,8 @@
 //   fixtures/interop/ap2-trucehq-ambiguous-description/
 //   fixtures/interop/ossf-66-signed-refusal-replay/
 //   fixtures/interop/ossf-61-revocation-tie/
+//   fixtures/interop/acp-343-approved-state-binding/
+//   fixtures/interop/x402-4116-signed-delivery-receipt/
 //
 // verify-*.json files are the TypeScript CLI --json reports, written after
 // the bundles. Python reports the same fields with a different key order.
@@ -437,6 +439,265 @@ function writeOssf61() {
   console.log("wrote OpenSSF #61 vectors", a.serverDid);
 }
 
+const sha256Prefixed = (data: string) => "sha256:" + createHash("sha256").update(data).digest("hex");
+const sha256Hex = (data: string) => createHash("sha256").update(data).digest("hex");
+
+function stateDigest(state: unknown) {
+  const canonical = canonicalize(state);
+  return { canonical, hash: sha256Prefixed(canonical) };
+}
+
+// --- 4. ACP PR #343 approved-state binding ------------------------------------
+
+function writeAcp343() {
+  const dir = join(INTEROP, "acp-343-approved-state-binding");
+  const buyer = testKey("acp-343-approved-state-binding/buyer");
+  const seller = testKey("acp-343-approved-state-binding/seller");
+  const approved_state = {
+    total: 9500,
+    currency: "usd",
+    line_items: [
+      { id: "li_notebook", quantity: 1, total: 8000 },
+      { id: "li_shipping", quantity: 1, total: 1500 },
+    ],
+    merchant: "merchant.example",
+    allowance: {
+      max_amount: 9500,
+      currency: "usd",
+      merchant_id: "merchant.example",
+      checkout_session_id: "cs_acp343_0001",
+      expires_at: "2026-12-22T10:00:00.000Z",
+    },
+  };
+  const approved = stateDigest(approved_state);
+  const buyer_signature = signJcs(approved_state, buyer.privateKey);
+  const noteBase = "SYNTHETIC interop test data signed with a throwaway key. Not issued by Prokura. TEST KEY labels: acp-343-approved-state-binding/buyer and /seller. Approved state is RFC 8785 canonical JSON of { total, currency, line_items, merchant, allowance }. Amounts are integer minor units.";
+
+  const canonicalDoc = {
+    format: "acp-approved-state-binding/v1",
+    note: noteBase + " Canonical-state vector: recompute JCS and SHA-256; no signature on this file.",
+    vector: "canonical-state",
+    approved_state,
+    canonical: approved.canonical,
+    approved_state_hash: approved.hash,
+  };
+  const canonicalPath = join(dir, "canonical-approved-state.json");
+  writeJson(canonicalPath, canonicalDoc);
+  writeVerify(canonicalPath, join(dir, "verify-canonical-approved-state.json"), seller.did);
+
+  const matchComplete: any = {
+    charged: true,
+    recalculated: false,
+    approved_state_hash: approved.hash,
+    live_session_hash: approved.hash,
+    timestamp: "2026-12-22T09:00:02.000Z",
+  };
+  matchComplete.signature = signJcs(matchComplete, seller.privateKey);
+  const matchDoc = {
+    format: "acp-approved-state-binding/v1",
+    note: noteBase + " Match vector: live session equals the buyer-approved state. /complete charges. Buyer signed the approved state; seller signed the complete receipt.",
+    vector: "match",
+    buyer: buyer.did,
+    seller: seller.did,
+    server: seller.did,
+    approved_state,
+    canonical: approved.canonical,
+    approved_state_hash: approved.hash,
+    buyer_signature,
+    live_session: approved_state,
+    live_session_canonical: approved.canonical,
+    live_session_hash: approved.hash,
+    complete: matchComplete,
+  };
+  const matchPath = join(dir, "vector-match.json");
+  writeJson(matchPath, matchDoc);
+  writeVerify(matchPath, join(dir, "verify-match.json"), seller.did);
+
+  const live_session = {
+    total: 10500,
+    currency: "usd",
+    line_items: [
+      { id: "li_notebook", quantity: 1, total: 8000 },
+      { id: "li_shipping", quantity: 1, total: 1500 },
+      { id: "li_service_fee", quantity: 1, total: 1000 },
+    ],
+    merchant: "merchant.example",
+    allowance: approved_state.allowance,
+  };
+  const live = stateDigest(live_session);
+  const refusal: any = {
+    approved_state_hash: approved.hash,
+    live_session_hash: live.hash,
+    charged: false,
+    recalculated: false,
+    reason: "approved_state_mismatch",
+    timestamp: "2026-12-22T09:00:03.000Z",
+  };
+  refusal.signature = signJcs(refusal, seller.privateKey);
+  const refusalDoc = {
+    format: "acp-approved-state-binding/v1",
+    note: noteBase + " Tampered-session vector: a service-fee line appeared after approval. /complete refuses, does not recalculate or charge, and emits a seller-signed refusal carrying both approved_state_hash and live_session_hash.",
+    vector: "refusal",
+    buyer: buyer.did,
+    seller: seller.did,
+    server: seller.did,
+    approved_state,
+    canonical: approved.canonical,
+    approved_state_hash: approved.hash,
+    buyer_signature,
+    live_session,
+    live_session_canonical: live.canonical,
+    live_session_hash: live.hash,
+    complete: { charged: false, recalculated: false },
+    refusal,
+  };
+  const refusalPath = join(dir, "vector-tampered-session.json");
+  writeJson(refusalPath, refusalDoc);
+  writeVerify(refusalPath, join(dir, "verify-tampered-session.json"), seller.did);
+
+  const claimed = JSON.parse(JSON.stringify(matchDoc));
+  claimed.note = noteBase + " Negative vector: live session drifted after approval, but /complete still claims a match and a charge. Stored live-session digest is recomputed over the drifted session; the original complete signature is left in place.";
+  claimed.vector = "claimed-match";
+  claimed.live_session = live_session;
+  claimed.live_session_canonical = live.canonical;
+  claimed.live_session_hash = live.hash;
+  claimed.complete.live_session_hash = live.hash;
+  const claimedPath = join(dir, "vector-tampered-claimed-match.json");
+  writeJson(claimedPath, claimed);
+  writeVerify(claimedPath, join(dir, "verify-tampered-claimed-match.json"), seller.did);
+  console.log("wrote ACP #343 vectors", seller.did, buyer.did);
+}
+
+// --- 5. x402 #4116 signed delivery receipt ------------------------------------
+
+const RECEIPT_SIGN_FIELDS = [
+  "kind", "payment_payload_hash", "response_body_hash", "resource_url", "timestamp", "reason", "prev_hash",
+] as const;
+
+function receiptSignBody(r: Record<string, unknown>) {
+  const body: Record<string, unknown> = {};
+  for (const k of RECEIPT_SIGN_FIELDS) body[k] = r[k] ?? null;
+  return body;
+}
+
+function finishReceipt(r: any, seller: { privateKey: KeyObject }, buyer?: { privateKey: KeyObject }) {
+  const signBody = receiptSignBody(r);
+  r.seller_signature = signJcs(signBody, seller.privateKey);
+  if (buyer) r.buyer_signature = signJcs(signBody, buyer.privateKey);
+  else r.buyer_signature = null;
+  r.hash = sha256Hex(canonicalize({ ...signBody, seller_signature: r.seller_signature, buyer_signature: r.buyer_signature }));
+  return r;
+}
+
+function writeX4024116() {
+  const dir = join(INTEROP, "x402-4116-signed-delivery-receipt");
+  const seller = testKey("x402-4116-signed-delivery-receipt/seller");
+  const buyer = testKey("x402-4116-signed-delivery-receipt/buyer");
+  const payment_payload = {
+    x402Version: 1,
+    scheme: "exact",
+    network: "eip155:8453",
+    payload: { nonce: "x402-4116-pay-0001", amount: "10000", asset: "USDC" },
+  };
+  const response_body = "{\"sku\":\"dataset-eth-usdt\",\"rows\":2}";
+  const resource_url = "https://api.example.com/paid/data";
+  const payment_payload_hash = sha256Prefixed(canonicalize(payment_payload));
+  const response_body_hash = sha256Prefixed(response_body);
+
+  const delivery: any = {
+    kind: "delivery",
+    payment_payload,
+    payment_payload_hash,
+    response_body,
+    response_body_hash,
+    resource_url,
+    timestamp: "2026-12-22T09:10:01.000Z",
+    reason: null,
+    prev_hash: GENESIS,
+  };
+  finishReceipt(delivery, seller, buyer);
+
+  const refusal: any = {
+    kind: "refusal",
+    payment_payload,
+    payment_payload_hash,
+    response_body: null,
+    response_body_hash: null,
+    resource_url,
+    timestamp: "2026-12-22T09:10:21.000Z",
+    reason: "timeout",
+    prev_hash: delivery.hash,
+  };
+  finishReceipt(refusal, seller);
+
+  const note = "SYNTHETIC interop test data signed with a throwaway key. Not issued by Prokura. TEST KEY labels: x402-4116-signed-delivery-receipt/seller and /buyer. Seller-signed delivery receipt binds payment_payload_hash, response_body_hash, resource_url and timestamp before /settle. Buyer countersignature is present on the delivery. The refusal (timeout) is chained on the same append-only log.";
+  const valid = {
+    format: "x402-signed-delivery-receipt/v1",
+    note,
+    seller: seller.did,
+    buyer: buyer.did,
+    server: seller.did,
+    receipts: [delivery, refusal],
+  };
+  const validPath = join(dir, "log-valid.json");
+  writeJson(validPath, valid);
+  writeVerify(validPath, join(dir, "verify-valid.json"), seller.did);
+
+  const tamperedChain = JSON.parse(JSON.stringify(valid));
+  tamperedChain.note = note + " Negative: refusal prev_hash no longer names the delivery receipt hash.";
+  tamperedChain.receipts[1].prev_hash = "11".repeat(32);
+  const chainPath = join(dir, "log-tampered-chain.json");
+  writeJson(chainPath, tamperedChain);
+  writeVerify(chainPath, join(dir, "verify-tampered-chain.json"), seller.did);
+
+  const tamperedBody = JSON.parse(JSON.stringify(valid));
+  tamperedBody.note = note + " Negative: delivery response_body edited after signing; stored hash and signatures left in place.";
+  tamperedBody.receipts[0].response_body = "{\"sku\":\"dataset-sol-usdt\",\"rows\":2}";
+  const bodyPath = join(dir, "log-tampered-body.json");
+  writeJson(bodyPath, tamperedBody);
+  writeVerify(bodyPath, join(dir, "verify-tampered-body.json"), seller.did);
+
+  const schema = {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    $id: "https://prokura.network/schemas/x402-signed-delivery-receipt-v1.json",
+    title: "x402 signed delivery and refusal receipt log (interop fixture)",
+    type: "object",
+    required: ["format", "seller", "buyer", "receipts"],
+    properties: {
+      format: { const: "x402-signed-delivery-receipt/v1" },
+      seller: { type: "string" },
+      buyer: { type: "string" },
+      receipts: {
+        type: "array",
+        minItems: 1,
+        items: {
+          type: "object",
+          required: [
+            "kind", "payment_payload_hash", "response_body_hash", "resource_url", "timestamp",
+            "reason", "prev_hash", "hash", "seller_signature",
+          ],
+          properties: {
+            kind: { enum: ["delivery", "refusal"] },
+            payment_payload_hash: { type: "string" },
+            response_body_hash: { type: ["string", "null"] },
+            resource_url: { type: "string" },
+            timestamp: { type: "string" },
+            reason: { enum: [null, "timeout", "payload_mismatch", "policy_block"] },
+            prev_hash: { type: "string" },
+            hash: { type: "string" },
+            seller_signature: { type: "string" },
+            buyer_signature: { type: ["string", "null"] },
+          },
+        },
+      },
+    },
+  };
+  writeJson(join(dir, "schema.json"), schema);
+  console.log("wrote x402 #4116 vectors", seller.did, buyer.did);
+}
+
 writeAp2();
 writeOssf66();
 writeOssf61();
+writeAcp343();
+writeX4024116();

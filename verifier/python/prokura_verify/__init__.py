@@ -34,6 +34,8 @@ __all__ = [
     "verify_root",
     "verify_proof",
     "verify_authorisation_evidence",
+    "verify_acp_approved_state_binding",
+    "verify_x402_signed_delivery_receipt",
     "verify_any",
     "RECEIPT_PROFILE",
     "resolve_receipt",
@@ -1198,7 +1200,7 @@ def verify_authorisation_evidence(doc: Any, server_key: PinnedKeys = None) -> Di
 
 
 def verify_any(doc: Any, server_key: PinnedKeys = None, record_hash: Optional[str] = None) -> Dict[str, Any]:
-    """Dispatch on `format`: authorisation evidence, a Nachweis export, a signed root or checkpoint, or an inclusion proof."""
+    """Dispatch on `format`: authorisation evidence, a Nachweis export, a signed root or checkpoint, an inclusion proof, or an interop fixture."""
     f = doc.get("format") if isinstance(doc, dict) else None
     if f == "authorisation-evidence/v1":
         return verify_authorisation_evidence(doc, server_key)
@@ -1206,6 +1208,12 @@ def verify_any(doc: Any, server_key: PinnedKeys = None, record_hash: Optional[st
         return {"kind": "tree-head", **verify_root(doc, server_key)}
     if f in ("merkle-proof/v1", "merkle-checkpoint-proof/v1"):
         return {"kind": "proof", **verify_proof(doc, server_key, record_hash)}
+    if f == "acp-approved-state-binding/v1":
+        from .interop import verify_acp_approved_state_binding
+        return verify_acp_approved_state_binding(doc, server_key)
+    if f == "x402-signed-delivery-receipt/v1":
+        from .interop import verify_x402_signed_delivery_receipt
+        return verify_x402_signed_delivery_receipt(doc, server_key)
     return {"kind": "nachweis", **verify_nachweis(doc, server_key)}
 
 
@@ -1363,3 +1371,6 @@ def resolve_receipt(export: Any, receipt_id: Any, drift: bool = True) -> Dict[st
 
     out["ok"] = not codes
     return out
+
+
+from .interop import verify_acp_approved_state_binding, verify_x402_signed_delivery_receipt  # noqa: E402

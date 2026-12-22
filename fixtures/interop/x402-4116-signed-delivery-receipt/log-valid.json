@@ -1,0 +1,55 @@
+{
+  "format": "x402-signed-delivery-receipt/v1",
+  "note": "SYNTHETIC interop test data signed with a throwaway key. Not issued by Prokura. TEST KEY labels: x402-4116-signed-delivery-receipt/seller and /buyer. Seller-signed delivery receipt binds payment_payload_hash, response_body_hash, resource_url and timestamp before /settle. Buyer countersignature is present on the delivery. The refusal (timeout) is chained on the same append-only log.",
+  "seller": "did:key:z6Mkpg479oN1WWQNTKM2MYBoBTtJ5kRiEwptCSKus7Js53xy",
+  "buyer": "did:key:z6MkuFvoWsNHixYF4c3XGSR6SCEbmZ3c2GqdaPrZdgyLRwrg",
+  "server": "did:key:z6Mkpg479oN1WWQNTKM2MYBoBTtJ5kRiEwptCSKus7Js53xy",
+  "receipts": [
+    {
+      "kind": "delivery",
+      "payment_payload": {
+        "x402Version": 1,
+        "scheme": "exact",
+        "network": "eip155:8453",
+        "payload": {
+          "nonce": "x402-4116-pay-0001",
+          "amount": "10000",
+          "asset": "USDC"
+        }
+      },
+      "payment_payload_hash": "sha256:a3c7e9e03b5dc3202046faa5586276060665bc2c957d75443688995b6fbe8586",
+      "response_body": "{\"sku\":\"dataset-eth-usdt\",\"rows\":2}",
+      "response_body_hash": "sha256:744d727e1606ee19f489ca9a2868f2a36d9160c677ee113ba61bac59c67a5750",
+      "resource_url": "https://api.example.com/paid/data",
+      "timestamp": "2026-12-22T09:10:01.000Z",
+      "reason": null,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "seller_signature": "Q7-ODx_2g-u29dUZhqHdz1DuV9ANcF01rPQ9I2PRX7l5T_JiXSI0mccKmD5oqEuUyd2yCfLg3_zJC0gHSA4cDA==",
+      "buyer_signature": "2m-0pCjweEf7JIrIagVLAkIVJx5ZOL92daC4rhpGiyG1xzO7lsuGyTsuJ5nQfUYSpo30jyQfXO5b7hTzCGZGBQ==",
+      "hash": "313080c786eb1e40a9a4d09dd0876e1c91ed6baa381fd120ecb119b1d5f30e98"
+    },
+    {
+      "kind": "refusal",
+      "payment_payload": {
+        "x402Version": 1,
+        "scheme": "exact",
+        "network": "eip155:8453",
+        "payload": {
+          "nonce": "x402-4116-pay-0001",
+          "amount": "10000",
+          "asset": "USDC"
+        }
+      },
+      "payment_payload_hash": "sha256:a3c7e9e03b5dc3202046faa5586276060665bc2c957d75443688995b6fbe8586",
+      "response_body": null,
+      "response_body_hash": null,
+      "resource_url": "https://api.example.com/paid/data",
+      "timestamp": "2026-12-22T09:10:21.000Z",
+      "reason": "timeout",
+      "prev_hash": "313080c786eb1e40a9a4d09dd0876e1c91ed6baa381fd120ecb119b1d5f30e98",
+      "seller_signature": "nTla6ShFz3ygLvG_YQO63wfpPeDuUviIt_3lqj9QQyKlo9gvlL5ImHoyA0DoF5j-RixVei9hN-W1sQQpE6DeCg==",
+      "buyer_signature": null,
+      "hash": "41304f9dbf57e9338804ccb89f663025e2d29ff056f85f71e97c5f2a1c377187"
+    }
+  ]
+}
