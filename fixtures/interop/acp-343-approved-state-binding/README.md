@@ -1,14 +1,31 @@
 # ACP PR #343: approved-state binding
 
-Worked vectors for [ACP pull request #343](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol/pull/343) (SEP #325): `/complete` is bound to the session state the buyer approved. The digest is SHA-256 over the RFC 8785 canonical JSON of `{ total, currency, line_items, merchant, allowance }`. The buyer signs that state with Ed25519. If the live session hash differs, `/complete` refuses, does not recalculate or charge, and emits a seller-signed refusal that carries both `approved_state_hash` and `live_session_hash`.
+Worked material for [ACP pull request #343](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol/pull/343) (SEP #325): `/complete` is bound to the session state the buyer approved.
+
+Two layers live here.
+
+1. **Official conformance vectors.** [`conformance.approved_completion.json`](conformance.approved_completion.json) is the file from PR #343 at commit `fcc0bfa825e0e8c9b40a7d783d2e1ab298da5b30`. [`CONFORMANCE.md`](CONFORMANCE.md) records the vector-by-vector run. §4.4.1 `approved_purchase` carries `amount`, `currency` and `line_items_hash`: SHA-256 over the RFC 8785 serialization of `[[id, quantity, total], ...]`. The seller recomputes that digest from the session it is about to charge and refuses with `409 purchase_changed`. A §6.9 retry is compared with the digest stored with the first outcome.
+2. **Earlier Prokura signed-state fixtures.** The `canonical-approved-state.json` and `vector-*.json` files hash `{ total, currency, line_items, merchant, allowance }` and add a buyer signature plus a seller-signed refusal. That digest is not the §4.4.1 digest. Those files still show offline verification of a signed match and a signed refusal.
 
 All keys are throwaway test keys (`TEST KEY` in the file `note`). They are not Prokura production keys. Verification uses public keys only.
 
-## Files
+## Official vectors
 
 | File | Role |
 |---|---|
-| [`canonical-approved-state.json`](canonical-approved-state.json) | Canonical serialization and `approved_state_hash` of the approved checkout state. Amounts are integer minor units. |
+| [`conformance.approved_completion.json`](conformance.approved_completion.json) | The 30 cases from ACP PR #343. |
+| [`CONFORMANCE.md`](CONFORMANCE.md) | Vector-by-vector expected vs actual results against commit `fcc0bfa825e0e8c9b40a7d783d2e1ab298da5b30`. |
+
+```bash
+cd verifier/typescript && npx tsx src/acp343-conformance.ts
+cd verifier/python && python3 -m prokura_verify.acp343_conformance
+```
+
+## Signed-state fixtures
+
+| File | Role |
+|---|---|
+| [`canonical-approved-state.json`](canonical-approved-state.json) | Canonical serialization and `approved_state_hash` of the earlier Prokura approved-state object. Amounts are integer minor units. |
 | [`verify-canonical-approved-state.json`](verify-canonical-approved-state.json) | TypeScript `prokura-verify --json` report. `ok` is true. |
 | [`vector-match.json`](vector-match.json) | Live session equals the approved state. Buyer signature, seller complete receipt, `charged: true`, `recalculated: false`. |
 | [`verify-match.json`](verify-match.json) | Matching report: `binding` is `MATCH`, signatures `OK`. |
@@ -31,6 +48,8 @@ From a clone, TypeScript: `cd verifier/typescript && npm run verify -- FILE --se
 
 ## What this shows
 
-The buyer signature covers the canonical approved state. The verifier recomputes both hashes from the recorded objects; it does not trust a stored digest alone. A matching live session can complete. A drifted session that still claims a charge fails. A drifted session whose refusal is signed, uncharged and un-recalculated verifies as intact refusal evidence.
+The conformance runner executes every official case: JCS `line_items_hash`, `409 purchase_changed` without a charge, `expected_revision` before the digest, and §6.9 retries against the stored digest. On a `409` it also emits a seller-signed refusal that names the approved digest and the recomputed digest.
 
-`prokura-verify` checks canonical bytes, hashes and signatures. It does not run a checkout or move money.
+The signed-state fixtures show a buyer signature over the earlier Prokura object. The verifier recomputes both hashes from the recorded objects; it does not trust a stored digest alone. A matching live session can complete. A drifted session that still claims a charge fails. A drifted session whose refusal is signed, uncharged and un-recalculated verifies as intact refusal evidence.
+
+`prokura-verify` checks canonical bytes, hashes and signatures. The conformance runner models the seller checks in §4.4.1 and §6.9. Neither moves money.
