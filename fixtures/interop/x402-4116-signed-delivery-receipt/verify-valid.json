@@ -1,0 +1,30 @@
+{
+  "kind": "x402-signed-delivery-receipt",
+  "format": "x402-signed-delivery-receipt/v1",
+  "ok": true,
+  "verdict": "verified",
+  "chain": "OK",
+  "receipts": [
+    {
+      "index": 0,
+      "kind": "delivery",
+      "hash": "OK",
+      "prevHash": "OK",
+      "paymentPayloadHash": "OK",
+      "responseBodyHash": "OK",
+      "sellerSignature": "OK",
+      "buyerSignature": "OK"
+    },
+    {
+      "index": 1,
+      "kind": "refusal",
+      "hash": "OK",
+      "prevHash": "OK",
+      "paymentPayloadHash": "OK",
+      "responseBodyHash": "OK",
+      "sellerSignature": "OK",
+      "buyerSignature": "ABSENT"
+    }
+  ],
+  "warnings": []
+}

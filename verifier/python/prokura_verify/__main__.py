@@ -39,7 +39,7 @@ def main(argv=None) -> int:
         prog="prokura-verify",
         description="Verify a Prokura Nachweis, authorisation evidence, signed daily root, hourly checkpoint or inclusion proof offline.",
     )
-    p.add_argument("file", help="nachweis/v1, authorisation-evidence/v1, merkle-root/v1, merkle-checkpoint/v1, merkle-proof/v1 or merkle-checkpoint-proof/v1 JSON")
+    p.add_argument("file", help="nachweis/v1, authorisation-evidence/v1, merkle-root/v1, merkle-checkpoint/v1, merkle-proof/v1, merkle-checkpoint-proof/v1, acp-approved-state-binding/v1 or x402-signed-delivery-receipt/v1 JSON")
     p.add_argument("--server-key", help="pin the server key (did:key:z6Mk...); after a rotation, the key ring comma-separated")
     p.add_argument("--record-hash", help="for an inclusion proof: the hash of the record in your Nachweis")
     p.add_argument("--json", action="store_true", help="print the full report as JSON")
@@ -89,6 +89,21 @@ def main(argv=None) -> int:
             rec = f" record={report['record']}" if "record" in report else ""
             print(f"proof {report['format']} record={report['recordId']} leaf={report['leafIndex']}/{report['treeSize']} "
                   f"signature={report['signature']} inclusion={report['inclusion']}{rec}")
+        elif report["kind"] == "acp-approved-state-binding":
+            print(f"{report['format']} vector={report['vector']} canonical={report['canonical']} "
+                  f"approvedStateHash={report['approvedStateHash']} buyerSignature={report['buyerSignature']} "
+                  f"liveSessionHash={report['liveSessionHash']} binding={report['binding']} outcome={report['outcome']} "
+                  f"sellerSignature={report['sellerSignature']}")
+            if "serverKey" in report:
+                print(f"server key: {report['serverKey']}")
+        elif report["kind"] == "x402-signed-delivery-receipt":
+            for r in report["receipts"]:
+                print(f"receipt {r['index']}  {str(r['kind']):<9} hash={r['hash']} prevHash={r['prevHash']} "
+                      f"paymentPayloadHash={r['paymentPayloadHash']} responseBodyHash={r['responseBodyHash']} "
+                      f"sellerSignature={r['sellerSignature']} buyerSignature={r['buyerSignature']}")
+            print(f"chain: {report['chain']}")
+            if "serverKey" in report:
+                print(f"server key: {report['serverKey']}")
         else:
             print(f"{report['format'] or 'root'} {report['id'] or report['date']} treeSize={report['treeSize']} signature={report['signature']}")
         print(verdict_line(report))

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prokura.network/schemas/x402-signed-delivery-receipt-v1.json",
+  "title": "x402 signed delivery and refusal receipt log (interop fixture)",
+  "type": "object",
+  "required": [
+    "format",
+    "seller",
+    "buyer",
+    "receipts"
+  ],
+  "properties": {
+    "format": {
+      "const": "x402-signed-delivery-receipt/v1"
+    },
+    "seller": {
+      "type": "string"
+    },
+    "buyer": {
+      "type": "string"
+    },
+    "receipts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "payment_payload_hash",
+          "response_body_hash",
+          "resource_url",
+          "timestamp",
+          "reason",
+          "prev_hash",
+          "hash",
+          "seller_signature"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "delivery",
+              "refusal"
+            ]
+          },
+          "payment_payload_hash": {
+            "type": "string"
+          },
+          "response_body_hash": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resource_url": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              null,
+              "timeout",
+              "payload_mismatch",
+              "policy_block"
+            ]
+          },
+          "prev_hash": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "seller_signature": {
+            "type": "string"
+          },
+          "buyer_signature": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -7,6 +7,7 @@
  */
 import { createHash, createPublicKey, verify as edVerify } from "node:crypto";
 import canonicalizeLib from "canonicalize";
+import { verifyAcpApprovedStateBinding, verifyX402SignedDeliveryReceipt } from "./interop.js";
 
 // canonicalize ships CJS + ESM typings that differ between versions; normalise.
 const jcs = canonicalizeLib as unknown as (v: unknown) => string | undefined;
@@ -889,12 +890,16 @@ export function verifyAuthorisationEvidence(doc: any, opts: { serverKey?: Pinned
   return report;
 }
 
-/** Dispatch on `format`: authorisation evidence, a Nachweis export, a signed root or checkpoint, or an inclusion proof. */
+export { verifyAcpApprovedStateBinding, verifyX402SignedDeliveryReceipt };
+
+/** Dispatch on `format`: authorisation evidence, a Nachweis export, a signed root or checkpoint, an inclusion proof, or an interop fixture. */
 export function verifyAny(doc: any, opts: { serverKey?: PinnedKeys; recordHash?: string } = {}) {
   const f = doc?.format;
   if (f === "authorisation-evidence/v1") return verifyAuthorisationEvidence(doc, opts);
   if (f === "merkle-root/v1" || f === "merkle-checkpoint/v1") return { kind: "tree-head" as const, ...verifyRoot(doc, opts) };
   if (f === "merkle-proof/v1" || f === "merkle-checkpoint-proof/v1") return { kind: "proof" as const, ...verifyProof(doc, opts) };
+  if (f === "acp-approved-state-binding/v1") return verifyAcpApprovedStateBinding(doc, opts);
+  if (f === "x402-signed-delivery-receipt/v1") return verifyX402SignedDeliveryReceipt(doc, opts);
   return { kind: "nachweis" as const, ...verifyNachweis(doc, opts) };
 }
 

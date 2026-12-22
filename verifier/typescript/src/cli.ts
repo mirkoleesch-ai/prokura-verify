@@ -56,6 +56,15 @@ else {
     if (report.serverKey) console.log(`server key: ${report.serverKey}`);
   } else if (report.kind === "proof") {
     console.log(`proof ${report.format} record=${report.recordId} leaf=${report.leafIndex}/${report.treeSize} signature=${report.signature} inclusion=${report.inclusion}${report.record ? ` record=${report.record}` : ""}`);
+  } else if (report.kind === "acp-approved-state-binding") {
+    console.log(`${report.format} vector=${report.vector} canonical=${report.canonical} approvedStateHash=${report.approvedStateHash} buyerSignature=${report.buyerSignature} liveSessionHash=${report.liveSessionHash} binding=${report.binding} outcome=${report.outcome} sellerSignature=${report.sellerSignature}`);
+    if (report.serverKey) console.log(`server key: ${report.serverKey}`);
+  } else if (report.kind === "x402-signed-delivery-receipt") {
+    for (const r of report.receipts) {
+      console.log(`receipt ${r.index}  ${String(r.kind).padEnd(9)} hash=${r.hash} prevHash=${r.prevHash} paymentPayloadHash=${r.paymentPayloadHash} responseBodyHash=${r.responseBodyHash} sellerSignature=${r.sellerSignature} buyerSignature=${r.buyerSignature}`);
+    }
+    console.log(`chain: ${report.chain}`);
+    if (report.serverKey) console.log(`server key: ${report.serverKey}`);
   } else console.log(`${report.format ?? "root"} ${report.id ?? report.date} treeSize=${report.treeSize} signature=${report.signature}`);
   console.log(verdictLine(report));
 }

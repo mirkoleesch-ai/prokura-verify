@@ -1,7 +1,7 @@
 import json
 import pathlib
 
-from prokura_verify import verify_nachweis
+from prokura_verify import verify_any, verify_nachweis
 from prokura_verify.__main__ import main
 
 FIX = pathlib.Path(__file__).resolve().parents[3] / "fixtures" / "interop"
@@ -120,3 +120,121 @@ def test_ossf61_pair_b_same_instant_without_seq_is_not_compared(tmp_path, capsys
     out = capsys.readouterr().out
     assert "revocationRead=NOT_COMPARED" in out
     assert out.strip().splitlines()[-1] == "VERIFIED"
+
+
+def _assert_any_cli(directory, bundle, verify_file, expect_ok, server_key, capsys):
+    committed = text(directory, verify_file)
+    path = FIX / directory / bundle
+    rc = main([str(path), "--server-key", server_key, "--json"])
+    assert rc == (0 if expect_ok else 1)
+    assert json.loads(capsys.readouterr().out) == json.loads(committed)
+    report = verify_any(fx(directory, bundle), server_key)
+    assert json.loads(json.dumps(report)) == json.loads(committed)
+
+
+def test_acp343_canonical_state_verifies(capsys):
+    d = fx("acp-343-approved-state-binding", "canonical-approved-state.json")
+    assert d["vector"] == "canonical-state"
+    assert set(d["approved_state"]) == {"total", "currency", "line_items", "merchant", "allowance"}
+    seller = fx("acp-343-approved-state-binding", "vector-match.json")["server"]
+    r = verify_any(d, seller)
+    assert r["ok"], json.dumps(r, indent=2)
+    assert r["canonical"] == "OK" and r["approvedStateHash"] == "OK"
+    _assert_any_cli(
+        "acp-343-approved-state-binding",
+        "canonical-approved-state.json",
+        "verify-canonical-approved-state.json",
+        True,
+        seller,
+        capsys,
+    )
+
+
+def test_acp343_match_verifies(capsys):
+    d = fx("acp-343-approved-state-binding", "vector-match.json")
+    assert d["approved_state_hash"] == d["live_session_hash"]
+    assert d["complete"]["charged"] is True and d["complete"]["recalculated"] is False
+    r = verify_any(d, d["server"])
+    assert r["ok"], json.dumps(r, indent=2)
+    assert r["binding"] == "MATCH"
+    _assert_any_cli("acp-343-approved-state-binding", "vector-match.json", "verify-match.json", True, d["server"], capsys)
+
+
+def test_acp343_tampered_session_signed_refusal(capsys):
+    match = fx("acp-343-approved-state-binding", "vector-match.json")
+    d = fx("acp-343-approved-state-binding", "vector-tampered-session.json")
+    assert d["complete"]["charged"] is False and d["complete"]["recalculated"] is False
+    assert d["refusal"]["approved_state_hash"] == d["approved_state_hash"]
+    assert d["refusal"]["live_session_hash"] == d["live_session_hash"]
+    assert d["approved_state_hash"] != d["live_session_hash"]
+    assert d["buyer_signature"] == match["buyer_signature"]
+    r = verify_any(d, d["server"])
+    assert r["ok"], json.dumps(r, indent=2)
+    assert r["binding"] == "MISMATCH" and r["charged"] is False
+    _assert_any_cli(
+        "acp-343-approved-state-binding",
+        "vector-tampered-session.json",
+        "verify-tampered-session.json",
+        True,
+        d["server"],
+        capsys,
+    )
+
+
+def test_acp343_claimed_match_fails(capsys):
+    d = fx("acp-343-approved-state-binding", "vector-tampered-claimed-match.json")
+    r = verify_any(d, d["server"])
+    assert r["ok"] is False and r["binding"] == "MISMATCH" and r["outcome"] == "FAIL"
+    _assert_any_cli(
+        "acp-343-approved-state-binding",
+        "vector-tampered-claimed-match.json",
+        "verify-tampered-claimed-match.json",
+        False,
+        d["server"],
+        capsys,
+    )
+
+
+def test_x402_4116_valid_delivery_and_refusal(capsys):
+    d = fx("x402-4116-signed-delivery-receipt", "log-valid.json")
+    assert d["receipts"][0]["kind"] == "delivery"
+    assert d["receipts"][1]["kind"] == "refusal" and d["receipts"][1]["reason"] == "timeout"
+    assert d["receipts"][1]["prev_hash"] == d["receipts"][0]["hash"]
+    r = verify_any(d, d["server"])
+    assert r["ok"], json.dumps(r, indent=2)
+    assert r["chain"] == "OK"
+    assert r["receipts"][0]["buyerSignature"] == "OK"
+    _assert_any_cli("x402-4116-signed-delivery-receipt", "log-valid.json", "verify-valid.json", True, d["server"], capsys)
+
+
+def test_x402_4116_tampered_chain_fails(capsys):
+    original = fx("x402-4116-signed-delivery-receipt", "log-valid.json")
+    d = fx("x402-4116-signed-delivery-receipt", "log-tampered-chain.json")
+    assert d["receipts"][1]["prev_hash"] != original["receipts"][1]["prev_hash"]
+    r = verify_any(d, d["server"])
+    assert r["ok"] is False and r["chain"] == "FAIL" and r["receipts"][1]["prevHash"] == "FAIL"
+    _assert_any_cli(
+        "x402-4116-signed-delivery-receipt",
+        "log-tampered-chain.json",
+        "verify-tampered-chain.json",
+        False,
+        d["server"],
+        capsys,
+    )
+
+
+def test_x402_4116_tampered_body_fails(capsys):
+    original = fx("x402-4116-signed-delivery-receipt", "log-valid.json")
+    d = fx("x402-4116-signed-delivery-receipt", "log-tampered-body.json")
+    assert d["receipts"][0]["response_body"] != original["receipts"][0]["response_body"]
+    assert d["receipts"][0]["seller_signature"] == original["receipts"][0]["seller_signature"]
+    r = verify_any(d, d["server"])
+    assert r["ok"] is False and r["receipts"][0]["responseBodyHash"] == "FAIL"
+    _assert_any_cli(
+        "x402-4116-signed-delivery-receipt",
+        "log-tampered-body.json",
+        "verify-tampered-body.json",
+        False,
+        d["server"],
+        capsys,
+    )

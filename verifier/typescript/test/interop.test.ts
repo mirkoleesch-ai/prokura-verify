@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { verifyNachweis } from "../src/index.js";
+import { verifyAny, verifyNachweis } from "../src/index.js";
 
 const interop = (dir: string, file: string) =>
   JSON.parse(readFileSync(new URL(`../../../fixtures/interop/${dir}/${file}`, import.meta.url), "utf8"));
@@ -158,4 +158,130 @@ test("OpenSSF #61 pair B: same-instant tie without revocationSeq is NOT_COMPARED
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, /revocationRead=NOT_COMPARED/);
   assert.equal(text.stdout.trim().split("\n").at(-1), "VERIFIED");
+});
+
+function assertInteropCli(dir: string, bundle: string, verifyFile: string, expectOk: boolean, serverKey: string) {
+  const committed = interopText(dir, verifyFile);
+  const ts = runCli(interopPath(dir, bundle), serverKey, true);
+  assert.equal(ts.status, expectOk ? 0 : 1, ts.stderr);
+  assert.equal(ts.stdout, committed);
+  const lib = verifyAny(interop(dir, bundle), { serverKey });
+  assert.deepEqual(JSON.parse(JSON.stringify(lib)), JSON.parse(committed));
+}
+
+test("ACP #343 canonical approved-state serialization verifies", () => {
+  const d = interop("acp-343-approved-state-binding", "canonical-approved-state.json");
+  const seller = interop("acp-343-approved-state-binding", "vector-match.json").server;
+  assert.equal(d.vector, "canonical-state");
+  assert.deepEqual(Object.keys(d.approved_state).sort(), ["allowance", "currency", "line_items", "merchant", "total"]);
+  assert.equal(d.approved_state.total, 9500);
+  assert.equal(d.approved_state.currency, "usd");
+  const r = verifyAny(d, { serverKey: seller });
+  assert.equal(r.ok, true, JSON.stringify(r, null, 2));
+  assert.equal(r.canonical, "OK");
+  assert.equal(r.approvedStateHash, "OK");
+  assertInteropCli(
+    "acp-343-approved-state-binding",
+    "canonical-approved-state.json",
+    "verify-canonical-approved-state.json",
+    true,
+    seller,
+  );
+});
+
+test("ACP #343 approved-state match verifies with public keys only", () => {
+  const d = interop("acp-343-approved-state-binding", "vector-match.json");
+  assert.equal(d.vector, "match");
+  assert.equal(d.approved_state_hash, d.live_session_hash);
+  assert.equal(d.complete.charged, true);
+  assert.equal(d.complete.recalculated, false);
+  const r = verifyAny(d, { serverKey: d.server });
+  assert.equal(r.ok, true, JSON.stringify(r, null, 2));
+  assert.equal(r.binding, "MATCH");
+  assert.equal(r.buyerSignature, "OK");
+  assert.equal(r.sellerSignature, "OK");
+  assertInteropCli("acp-343-approved-state-binding", "vector-match.json", "verify-match.json", true, d.server);
+  const text = runCli(interopPath("acp-343-approved-state-binding", "vector-match.json"), d.server);
+  assert.equal(text.status, 0, text.stderr);
+  assert.equal(text.stdout.trim().split("\n").at(-1), "VERIFIED");
+});
+
+test("ACP #343 tampered session emits a signed refusal with both hashes", () => {
+  const match = interop("acp-343-approved-state-binding", "vector-match.json");
+  const d = interop("acp-343-approved-state-binding", "vector-tampered-session.json");
+  assert.equal(d.vector, "refusal");
+  assert.notEqual(d.live_session_hash, d.approved_state_hash);
+  assert.equal(d.complete.charged, false);
+  assert.equal(d.complete.recalculated, false);
+  assert.equal(d.refusal.approved_state_hash, d.approved_state_hash);
+  assert.equal(d.refusal.live_session_hash, d.live_session_hash);
+  assert.equal(d.buyer_signature, match.buyer_signature);
+  const r = verifyAny(d, { serverKey: d.server });
+  assert.equal(r.ok, true, JSON.stringify(r, null, 2));
+  assert.equal(r.binding, "MISMATCH");
+  assert.equal(r.charged, false);
+  assert.equal(r.recalculated, false);
+  assert.equal(r.sellerSignature, "OK");
+  assertInteropCli("acp-343-approved-state-binding", "vector-tampered-session.json", "verify-tampered-session.json", true, d.server);
+});
+
+test("ACP #343 claimed match against a drifted session fails", () => {
+  const d = interop("acp-343-approved-state-binding", "vector-tampered-claimed-match.json");
+  assert.equal(d.vector, "claimed-match");
+  assert.notEqual(d.approved_state_hash, d.live_session_hash);
+  assert.equal(d.complete.charged, true);
+  const r = verifyAny(d, { serverKey: d.server });
+  assert.equal(r.ok, false);
+  assert.equal(r.binding, "MISMATCH");
+  assert.equal(r.outcome, "FAIL");
+  assertInteropCli(
+    "acp-343-approved-state-binding",
+    "vector-tampered-claimed-match.json",
+    "verify-tampered-claimed-match.json",
+    false,
+    d.server,
+  );
+});
+
+test("x402 #4116 valid delivery and signed timeout refusal verify on the hash chain", () => {
+  const d = interop("x402-4116-signed-delivery-receipt", "log-valid.json");
+  assert.equal(d.receipts[0].kind, "delivery");
+  assert.equal(d.receipts[1].kind, "refusal");
+  assert.equal(d.receipts[1].reason, "timeout");
+  assert.equal(d.receipts[1].prev_hash, d.receipts[0].hash);
+  assert.equal(typeof d.receipts[0].buyer_signature, "string");
+  const r = verifyAny(d, { serverKey: d.server });
+  assert.equal(r.ok, true, JSON.stringify(r, null, 2));
+  assert.equal(r.chain, "OK");
+  assert.equal(r.receipts[0].sellerSignature, "OK");
+  assert.equal(r.receipts[0].buyerSignature, "OK");
+  assert.equal(r.receipts[1].sellerSignature, "OK");
+  assertInteropCli("x402-4116-signed-delivery-receipt", "log-valid.json", "verify-valid.json", true, d.server);
+  const text = runCli(interopPath("x402-4116-signed-delivery-receipt", "log-valid.json"), d.server);
+  assert.equal(text.status, 0, text.stderr);
+  assert.equal(text.stdout.trim().split("\n").at(-1), "VERIFIED");
+});
+
+test("x402 #4116 tampered chain is rejected", () => {
+  const original = interop("x402-4116-signed-delivery-receipt", "log-valid.json");
+  const d = interop("x402-4116-signed-delivery-receipt", "log-tampered-chain.json");
+  assert.notEqual(d.receipts[1].prev_hash, original.receipts[1].prev_hash);
+  assert.equal(d.receipts[1].seller_signature, original.receipts[1].seller_signature);
+  const r = verifyAny(d, { serverKey: d.server });
+  assert.equal(r.ok, false);
+  assert.equal(r.chain, "FAIL");
+  assert.equal(r.receipts[1].prevHash, "FAIL");
+  assertInteropCli("x402-4116-signed-delivery-receipt", "log-tampered-chain.json", "verify-tampered-chain.json", false, d.server);
+});
+
+test("x402 #4116 tampered response body is rejected", () => {
+  const original = interop("x402-4116-signed-delivery-receipt", "log-valid.json");
+  const d = interop("x402-4116-signed-delivery-receipt", "log-tampered-body.json");
+  assert.notEqual(d.receipts[0].response_body, original.receipts[0].response_body);
+  assert.equal(d.receipts[0].response_body_hash, original.receipts[0].response_body_hash);
+  assert.equal(d.receipts[0].seller_signature, original.receipts[0].seller_signature);
+  const r = verifyAny(d, { serverKey: d.server });
+  assert.equal(r.ok, false);
+  assert.equal(r.receipts[0].responseBodyHash, "FAIL");
+  assertInteropCli("x402-4116-signed-delivery-receipt", "log-tampered-body.json", "verify-tampered-body.json", false, d.server);
 });

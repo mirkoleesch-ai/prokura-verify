@@ -1,0 +1,17 @@
+{
+  "kind": "acp-approved-state-binding",
+  "format": "acp-approved-state-binding/v1",
+  "vector": "canonical-state",
+  "ok": true,
+  "verdict": "verified",
+  "canonical": "OK",
+  "approvedStateHash": "OK",
+  "buyerSignature": "NOT_CHECKED",
+  "liveSessionHash": "NOT_CHECKED",
+  "binding": "NOT_CHECKED",
+  "outcome": "NOT_CHECKED",
+  "sellerSignature": "NOT_CHECKED",
+  "charged": null,
+  "recalculated": null,
+  "warnings": []
+}
