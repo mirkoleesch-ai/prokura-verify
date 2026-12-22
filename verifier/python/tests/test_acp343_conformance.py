@@ -19,9 +19,10 @@ FIX = pathlib.Path(__file__).resolve().parents[3] / "fixtures" / "interop" / "ac
 
 def test_acp343_conformance_file_is_the_pr_head_vector_set():
     loaded = load_conformance()
-    assert ACP343_PR["commit"] == "fcc0bfa825e0e8c9b40a7d783d2e1ab298da5b30"
+    assert ACP343_PR["commit"] == "13b9b7ac2bdbf46228d3091b56be6c03b5348fb2"
     assert loaded["sha256"] == hashlib.sha256(CONFORMANCE_PATH.read_bytes()).hexdigest()
-    assert len(loaded["doc"]["cases"]) == 30
+    assert loaded["sha256"] == "8f8538a44950642ea8afce5c89c144114a39d021ef84c5341aa205d7776b295e"
+    assert len(loaded["doc"]["cases"]) == 31
     assert loaded["doc"]["line_items_hash"] == "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
 
 
@@ -39,11 +40,11 @@ def test_acp343_line_items_hash_is_jcs_sha256():
 
 def test_acp343_every_conformance_vector_matches():
     report = run_suite()
-    assert len(report["cases"]) == 30
+    assert len(report["cases"]) == 31
     failed = [{"id": c["id"], "mismatches": c["mismatches"]} for c in report["cases"] if not c["match"]]
     assert failed == []
     assert report["ok"] is True
-    assert report["passed"] == 30
+    assert report["passed"] == 31
 
 
 def test_acp343_purchase_changed_wraps_signed_refusal():
@@ -78,6 +79,58 @@ def test_acp343_retry_compares_stored_digest_not_live_session():
     # recompute would refuse; the retry returns the recorded 3490 instead.
     assert retry["update"]["tax"] == 276
     assert retry["session"]["total"] + retry["update"]["tax"] == 3766
+
+
+def test_acp343_3c_first_complete_is_committed():
+    doc = load_conformance()["doc"]
+    conflict = next(c for c in doc["cases"] if c["id"] == "3c-same-key-different-digest")
+    assert conflict["first"]["committed"] is True
+    actual = run_case(conflict)
+    assert actual["status"] == 422
+    assert actual["code"] == "idempotency_conflict"
+    assert actual["psp_called"] is False
+
+
+def test_acp343_5e_reads_marketplace_seller_from_line_item_fields():
+    doc = load_conformance()["doc"]
+    seller_change = next(c for c in doc["cases"] if c["id"] == "5e-same-total-marketplace-seller")
+    assert "marketplace_seller_details" not in seller_change["session"]
+    assert seller_change["session"]["line_item_fields"][0]["marketplace_seller_details"]["name"] == "Shop A"
+    assert seller_change["update"]["line_item_fields"][0]["marketplace_seller_details"]["name"] == "Shop B"
+    actual = run_case(seller_change)
+    assert actual["status"] == 409
+    assert actual["code"] == "session_changed"
+    assert actual["message_resolution"] == "requires_buyer_review"
+    assert actual["message_param"] == "$.line_items[0].marketplace_seller_details"
+
+
+def test_acp343_7h_applies_numeric_fulfillment_update():
+    doc = load_conformance()["doc"]
+    hold = next(c for c in doc["cases"] if c["id"] == "7h-3ds-update-during-hold-ends-it")
+    assert hold["update"]["fulfillment"] == 990
+    assert hold["update"]["new_revision"] == "rev_2"
+    assert "change" not in hold["update"]
+    actual = run_case(hold)
+    assert actual["status"] == 409
+    assert actual["code"] == "session_changed"
+    assert actual["charged_total"] == 0
+
+
+def test_acp343_8a_retains_refusal_record():
+    doc = load_conformance()["doc"]
+    refusal = next(c for c in doc["cases"] if c["id"] == "8a-refusal-is-recorded")
+    actual = run_case(refusal)
+    assert actual["status"] == 409
+    assert actual["code"] == "purchase_changed"
+    assert actual["param"] == "$.approved_purchase"
+    assert actual["psp_called"] is False
+    assert actual["charged_total"] == 0
+    assert actual["refusal_record"] == refusal["expect"]["refusal_record"]
+    assert actual["refusal_record"]["approved_purchase"]["amount"] == 3490
+    assert actual["refusal_record"]["recomputed"]["amount"] == 3778
+    assert actual["refusal_record"]["charged_total"] == 0
+    _, did = seller_key()
+    assert verify_signed_refusal(actual["signed_refusal"], did) == "OK"
 
 
 def test_acp343_expected_revision_before_digest():

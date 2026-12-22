@@ -5,8 +5,10 @@
  * Recomputes the §4.4.1 `approved_purchase` digest (SHA-256 over RFC 8785
  * `[[id, quantity, total], ...]`), enforces `expected_revision` then the
  * digest, and applies §6.9 retries against the digest stored with the first
- * recorded outcome. A `409 purchase_changed` or `409 session_changed` is
- * wrapped in a seller-signed refusal receipt. This runner does not move money.
+ * recorded outcome. Each `409` is retained as a refusal record with the
+ * `approved_purchase` received, the recomputed values, the code, and nothing
+ * charged. A seller-signed refusal wraps that record as a Prokura extension.
+ * This runner does not move money.
  */
 import { createHash, createPrivateKey, createPublicKey, sign, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -19,7 +21,7 @@ const sha256Hex = (data: string | Uint8Array) => createHash("sha256").update(dat
 export const ACP343_PR = {
   repo: "agentic-commerce-protocol/agentic-commerce-protocol",
   pull: 343,
-  commit: "fcc0bfa825e0e8c9b40a7d783d2e1ab298da5b30",
+  commit: "13b9b7ac2bdbf46228d3091b56be6c03b5348fb2",
   file: "examples/unreleased/conformance.approved_completion.json",
 } as const;
 
@@ -49,6 +51,7 @@ export type Session = {
   links?: unknown;
   fulfillment_options?: unknown;
   marketplace_seller_details?: unknown;
+  line_item_fields?: unknown;
   fulfillment_details?: unknown;
 };
 
@@ -62,6 +65,13 @@ export type CompleteRequest = {
   payment_data?: unknown;
   at?: string;
   seller_clock_offset_s?: number;
+};
+
+export type RefusalRecord = {
+  code: string;
+  approved_purchase: ApprovedPurchase | null;
+  recomputed: ApprovedPurchase;
+  charged_total: 0;
 };
 
 export type CompleteResult = {
@@ -82,6 +92,7 @@ export type CompleteResult = {
   recorded?: boolean;
   stored_digest?: ApprovedPurchase | null;
   recomputed?: ApprovedPurchase;
+  refusal_record?: RefusalRecord;
   signed_refusal?: SignedRefusal;
 };
 
@@ -213,6 +224,25 @@ function purchaseMatches(approved: ApprovedPurchase, live: ApprovedPurchase): bo
     && approved.line_items_hash === live.line_items_hash;
 }
 
+function lineItemField(fields: unknown, index: number, key: string): unknown {
+  if (!Array.isArray(fields) || !fields[index] || typeof fields[index] !== "object") return undefined;
+  return (fields[index] as Record<string, unknown>)[key];
+}
+
+function marketplaceSeller(session: Session): unknown {
+  const fromLine = lineItemField(session.line_item_fields, 0, "marketplace_seller_details");
+  return fromLine !== undefined ? fromLine : session.marketplace_seller_details;
+}
+
+function refusalRecord(code: string, req: CompleteRequest, recomputed: ApprovedPurchase): RefusalRecord {
+  return {
+    code,
+    approved_purchase: req.approved_purchase ? clone(req.approved_purchase) : null,
+    recomputed: clone(recomputed),
+    charged_total: 0,
+  };
+}
+
 const REVIEW_PARAM: Record<string, string> = {
   disclosures: "$.line_items[0].disclosures",
   locale: "$.locale",
@@ -234,6 +264,7 @@ class Seller {
   issuer: string | null;
   heldCredential: string | null = null;
   records = new Map<string, Recorded>();
+  refusals: RefusalRecord[] = [];
   chargedTotal = 0;
   ordersCreated = 0;
   lastChangedField: string | null = null;
@@ -253,6 +284,7 @@ class Seller {
       links: raw.links,
       fulfillment_options: raw.fulfillment_options,
       marketplace_seller_details: raw.marketplace_seller_details,
+      line_item_fields: raw.line_item_fields,
       fulfillment_details: raw.fulfillment_details,
     };
     this.tokenExpiresAt = tokenExpiresAt;
@@ -262,11 +294,7 @@ class Seller {
   applyUpdate(update: Record<string, unknown> | undefined) {
     if (!update) return;
     const before = clone(this.session);
-    if (typeof update.change === "string") {
-      const m = /490\s*->\s*990/.exec(update.change);
-      if (m) this.session.fulfillment = 990;
-    }
-    for (const key of ["fulfillment", "tax", "disclosures", "locale", "links", "fulfillment_options", "marketplace_seller_details", "fulfillment_details"] as const) {
+    for (const key of ["fulfillment", "tax", "disclosures", "locale", "links", "fulfillment_options", "marketplace_seller_details", "line_item_fields", "fulfillment_details"] as const) {
       if (Object.hasOwn(update, key)) (this.session as Record<string, unknown>)[key] = clone(update[key]);
     }
     this.session.total = sessionTotal(this.session);
@@ -293,6 +321,18 @@ class Seller {
     this.session.revision = this.session.revision + "+";
     this.lastChangedField = "fulfillment_details";
     return true;
+  }
+
+  retainRefusal(code: string, req: CompleteRequest, recomputed: ApprovedPurchase): RefusalRecord {
+    const record = refusalRecord(code, req, recomputed);
+    this.refusals.push(record);
+    return clone(record);
+  }
+
+  markCommitted(key: string | undefined, committed: boolean) {
+    if (!key) return;
+    const rec = this.records.get(key);
+    if (rec) rec.committed = committed;
   }
 
   signRefusal(code: string, param: string, req: CompleteRequest, recomputed: ApprovedPurchase): SignedRefusal {
@@ -344,6 +384,7 @@ class Seller {
         result.message_resolution = "requires_buyer_review";
         result.message_param = REVIEW_PARAM[this.lastChangedField];
       }
+      result.refusal_record = this.retainRefusal("session_changed", req, live);
       result.signed_refusal = this.signRefusal("session_changed", "$.expected_revision", req, live);
       this.record(key, req, result, false);
       return result;
@@ -356,6 +397,7 @@ class Seller {
         session_status: this.session.status, revision_after: this.session.revision,
         recomputed: live,
       };
+      result.refusal_record = this.retainRefusal("purchase_changed", req, live);
       result.signed_refusal = this.signRefusal("purchase_changed", "$.approved_purchase", req, live);
       this.record(key, req, result, false);
       return result;
@@ -466,9 +508,10 @@ class Seller {
 }
 
 function changedField(before: Session, after: Session): string | null {
-  for (const key of ["disclosures", "locale", "links", "fulfillment_options", "marketplace_seller_details"] as const) {
+  for (const key of ["disclosures", "locale", "links", "fulfillment_options"] as const) {
     if (!deepEqual(before[key], after[key])) return key;
   }
+  if (!deepEqual(marketplaceSeller(before), marketplaceSeller(after))) return "marketplace_seller_details";
   if (before.fulfillment !== after.fulfillment) return "fulfillment";
   if (before.tax !== after.tax) return "tax";
   return null;
@@ -506,6 +549,9 @@ export function runCase(c: Record<string, unknown>): CompleteResult {
       : first.result === "200 authentication_required" ? "authentication_required"
       : undefined;
     seller.complete(firstRequest(first), { inject });
+    if (typeof first.committed === "boolean") {
+      seller.markCommitted(first.idempotency_key as string | undefined, first.committed);
+    }
   }
 
   if (update && !(first && firstIs409)) seller.applyUpdate(update);
@@ -537,6 +583,11 @@ function matchExpect(expect: Record<string, unknown>, actual: CompleteResult): s
     if (!Object.hasOwn(expect, key)) continue;
     if ((actual as Record<string, unknown>)[key] !== expect[key]) {
       mismatches.push(`${key}: expected ${JSON.stringify(expect[key])}, got ${JSON.stringify((actual as Record<string, unknown>)[key])}`);
+    }
+  }
+  if (Object.hasOwn(expect, "refusal_record")) {
+    if (!deepEqual(actual.refusal_record ?? null, expect.refusal_record ?? null)) {
+      mismatches.push(`refusal_record: expected ${JSON.stringify(expect.refusal_record)}, got ${JSON.stringify(actual.refusal_record ?? null)}`);
     }
   }
   if (typeof expect.session_status_not === "string" && actual.session_status === expect.session_status_not) {

@@ -1,17 +1,17 @@
 # ACP PR #343 conformance run
 
-Seller-side run of every case in [`conformance.approved_completion.json`](conformance.approved_completion.json), copied unchanged from [ACP pull request #343](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol/pull/343) at commit `fcc0bfa825e0e8c9b40a7d783d2e1ab298da5b30`.
+Seller-side run of every case in [`conformance.approved_completion.json`](conformance.approved_completion.json), copied unchanged from [ACP pull request #343](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol/pull/343) at commit `13b9b7ac2bdbf46228d3091b56be6c03b5348fb2`.
 
 | | |
 |---|---|
 | Source file | `examples/unreleased/conformance.approved_completion.json` |
-| Tested commit | `fcc0bfa825e0e8c9b40a7d783d2e1ab298da5b30` |
-| File SHA-256 | `9c57d5537415be71e91fa418bb2d9f3ac1d7ebbecde051210e9cc7eab3532593` |
-| Cases | 30 |
-| TypeScript | 30 / 30 matched |
-| Python | 30 / 30 matched |
+| Tested commit | `13b9b7ac2bdbf46228d3091b56be6c03b5348fb2` |
+| File SHA-256 | `8f8538a44950642ea8afce5c89c144114a39d021ef84c5341aa205d7776b295e` |
+| Cases | 31 |
+| TypeScript | 31 / 31 matched |
+| Python | 31 / 31 matched |
 
-The runner recomputes §4.4.1 `line_items_hash` as lowercase hex SHA-256 over the UTF-8 RFC 8785 serialization of `[[id, quantity, total], ...]`, checks `expected_revision` before `approved_purchase`, refuses a mismatch with `409 purchase_changed` and does not charge, and on a §6.9 retry compares the retry digest with the digest stored with the first recorded outcome. A `409` is wrapped in a seller-signed refusal (`charged: false`, `recalculated: false`). The runner does not move money.
+The runner recomputes §4.4.1 `line_items_hash` as lowercase hex SHA-256 over the UTF-8 RFC 8785 serialization of `[[id, quantity, total], ...]`, checks `expected_revision` before `approved_purchase`, refuses a mismatch with `409 purchase_changed` and does not charge, and on a §6.9 retry compares the retry digest with the digest stored with the first recorded outcome. Each `409` is retained as a refusal record with the `approved_purchase` received, the recomputed values, the code, and nothing charged. A `409` is also wrapped in a seller-signed refusal (`charged: false`, `recalculated: false`). The runner does not move money.
 
 ```bash
 # TypeScript
@@ -31,7 +31,7 @@ cd verifier/python && python3 -m prokura_verify.acp343_conformance
 
 ## Vector results
 
-`MATCH` means the runner's outcome equals every asserted field in the vector `expect` object. Signed refusal is a Prokura extension on `409` outcomes; the ACP vectors do not require it.
+`MATCH` means the runner's outcome equals every asserted field in the vector `expect` object. Signed refusal is a Prokura extension on `409` outcomes; the ACP vectors do not require it. Case `8a` asserts the §6.9 `refusal_record`.
 
 | ID | Expected | Actual | Signed refusal | Result |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ cd verifier/python && python3 -m prokura_verify.acp343_conformance
 | `2c-fresh-approval` | `200`, charged 3690 | `200`, charged 3690 | n/a | MATCH |
 | `3a-retry-after-commit` | `200`, recorded outcome, charged 3490, PSP not called | `200`, stored digest amount 3490, live session now taxed, charged 3490 | n/a | MATCH |
 | `3b-retry-nothing-committed` | `409 session_changed` after a 5xx first attempt | `409 session_changed`, charged 0 | OK | MATCH |
-| `3c-same-key-different-digest` | `422 idempotency_conflict` | `422 idempotency_conflict` | n/a | MATCH |
+| `3c-same-key-different-digest` | `422 idempotency_conflict` after a committed first complete | `422 idempotency_conflict` | n/a | MATCH |
 | `4a-token-expired-before-commit` | refused by delegated token, charged 0 | refused by delegated token, charged 0 | n/a | MATCH |
 | `4b-committed-before-expiry-retried-after` | `200`, charged 3490, PSP not called | `200`, charged 3490 | n/a | MATCH |
 | `4c-409-does-not-extend-token` | refused by delegated token on the new key after `T` | refused by delegated token, charged 0 | n/a | MATCH |
@@ -65,25 +65,27 @@ cd verifier/python && python3 -m prokura_verify.acp343_conformance
 | `7g-3ds-complete-without-result-while-held` (proposed) | `4xx requires_3ds`, charged 0, no order | `400 requires_3ds`, charged 0 | n/a | MATCH |
 | `7h-3ds-update-during-hold-ends-it` (proposed) | `409 session_changed`, charged 0 | `409 session_changed`, charged 0 | OK | MATCH |
 | `7i-3ds-second-challenge-declined` (proposed) | decline, not held again, charged 0 | decline, charged 0 | n/a | MATCH |
+| `8a-refusal-is-recorded` (proposed) | `409 purchase_changed`, refusal record with approved 3490, recomputed 3778, charged 0 | same | OK | MATCH |
 
 No vector failed.
 
 ## Spec and vector notes
 
-- The PR description still says "14 conformance cases". The file at `fcc0bfa` has 30 cases (`1` through `7i`).
+- The file at `13b9b7a` has 31 cases (`1` through `8a`).
 - §4.4.1 binds `amount`, `currency` and `line_items_hash`. Merchant and allowance are not in that digest. The earlier fixtures in this directory (`canonical-approved-state.json` and the signed match / refusal vectors) hash `{ total, currency, line_items, merchant, allowance }` and a buyer signature. Those files remain as Prokura signed-state examples. They are not the ACP #343 digest.
 - `1-partial-amount` sends `amount: 3000` against a session total of 3490. The seller recomputes 3490 and refuses. It does not charge the approved 3000.
 - `1b` and `2b` change the session total after approval. The digest check catches the new amount even when `line_items_hash` is unchanged, because `approved_purchase.amount` is the full charge.
 - `2a` fails both checks. The response is `session_changed`, as §4.4.1 requires when revision is checked first.
-- `3a` is the §6.9 case: the first complete committed at 3490, the response was lost, then tax moved the live total. The retry returns the recorded 3490 and compares the stored digest, not the live session.
-- `3c` reuses `K1` with a different `approved_purchase`. The first complete in that vector has no `committed` flag; this runner treats it as a successful first complete, then rejects the retry as `422`. The vector asserts only the 422.
+- `3a` is the §6.9 retry case: the first complete committed at 3490, the response was lost, then tax moved the live total. The retry returns the recorded 3490 and compares the stored digest, not the live session.
+- `3c` marks the first complete as `committed: true`. The same key with a different `approved_purchase` is `422 idempotency_conflict`.
 - `5a`–`5e` keep the same money digest. Only `expected_revision` refuses them. `5f` drops `expected_revision`; the floor is that `approved_purchase` does not refuse a same-total disclosure change, so this runner charges 3490.
-- `5e` puts `marketplace_seller_details` on the session object. The expected `message_param` is `$.line_items[0].marketplace_seller_details`.
+- `5e` puts `marketplace_seller_details` on `line_item_fields[0]`. The expected `message_param` is `$.line_items[0].marketplace_seller_details`.
 - `6b` is the ASCII-escaped digest of the 6a items. A seller that hashes JCS bytes refuses it.
-- `7h` describes the update as the string `selected fulfillment option 490 -> 990` rather than numeric `fulfillment` / `new_revision` fields. The runner applies fulfillment 990 and revision `rev_2`.
+- `7h` writes the update as `"fulfillment": 990` and `"new_revision": "rev_2"`. The hold ends, revision changes, and the held approval cannot charge the changed session.
+- `8a` is the §6.9 refusal-retention case. The buyer approved 3490; tax moved the session the seller would charge to 3778. The runner returns `409 purchase_changed`, charges 0, and retains `approved_purchase` 3490 with recomputed 3778.
 - Vectors omit `session.currency`. This runner treats a missing currency as `usd`, matching every `approved_purchase.currency` in the file.
-- Cases `5c` and `7d`–`7i` are marked `proposed` in the file. They still have expected outcomes, and this run matched them.
-- ACP retention keeps the approved snapshot, not refusals. The signed refusal on each `409` is Prokura wrapping: a later dispute can check that the seller refused, named both the approved digest and the recomputed digest, and did not charge. An unsigned log line cannot do that.
+- Cases `5c`, `7d`–`7i` and `8a` are marked `proposed` in the file. They still have expected outcomes, and this run matched them.
+- §6.9 now asks the seller to retain each `409` for the same period as the snapshot. Signing that record is left to a separate SEP. The signed refusal on each `409` remains a Prokura extension: a later dispute can check that the seller refused, named both the approved digest and the recomputed digest, and did not charge.
 
 ## Earlier signed-state fixtures
 

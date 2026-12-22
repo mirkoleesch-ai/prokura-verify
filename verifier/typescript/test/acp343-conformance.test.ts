@@ -16,9 +16,10 @@ import { canonicalize } from "../src/index.js";
 
 test("ACP #343 conformance file is the PR head vector set", () => {
   const { doc, sha256 } = loadConformance();
-  assert.equal(ACP343_PR.commit, "fcc0bfa825e0e8c9b40a7d783d2e1ab298da5b30");
+  assert.equal(ACP343_PR.commit, "13b9b7ac2bdbf46228d3091b56be6c03b5348fb2");
   assert.equal(sha256, createHash("sha256").update(readFileSync(CONFORMANCE_PATH)).digest("hex"));
-  assert.equal(doc.cases.length, 30);
+  assert.equal(sha256, "8f8538a44950642ea8afce5c89c144114a39d021ef84c5341aa205d7776b295e");
+  assert.equal(doc.cases.length, 31);
   assert.equal(doc.line_items_hash, "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba");
 });
 
@@ -38,11 +39,11 @@ test("ACP #343 line_items_hash is SHA-256 over JCS [[id, quantity, total], ...]"
 
 test("ACP #343 every conformance vector matches the seller runner", () => {
   const report = runSuite();
-  assert.equal(report.cases.length, 30);
+  assert.equal(report.cases.length, 31);
   const failed = report.cases.filter((c) => !c.match);
   assert.deepEqual(failed.map((c) => ({ id: c.id, mismatches: c.mismatches })), []);
   assert.equal(report.ok, true);
-  assert.equal(report.passed, 30);
+  assert.equal(report.passed, 31);
 });
 
 test("ACP #343 409 purchase_changed wraps a seller-signed refusal that does not charge", () => {
@@ -77,6 +78,58 @@ test("ACP #343 §6.9 retry compares the stored digest, not the live session", ()
   // recompute would refuse; the retry returns the recorded 3490 instead.
   assert.equal(retry.update.tax, 276);
   assert.equal(retry.session.total + retry.update.tax, 3766);
+});
+
+test("ACP #343 3c marks the first complete committed, then rejects a different digest", () => {
+  const { doc } = loadConformance();
+  const conflict = doc.cases.find((c: { id: string }) => c.id === "3c-same-key-different-digest");
+  assert.equal(conflict.first.committed, true);
+  const actual = runCase(conflict);
+  assert.equal(actual.status, 422);
+  assert.equal(actual.code, "idempotency_conflict");
+  assert.equal(actual.psp_called, false);
+});
+
+test("ACP #343 5e reads marketplace seller details from line_item_fields[0]", () => {
+  const { doc } = loadConformance();
+  const sellerChange = doc.cases.find((c: { id: string }) => c.id === "5e-same-total-marketplace-seller");
+  assert.equal(sellerChange.session.marketplace_seller_details, undefined);
+  assert.equal(sellerChange.session.line_item_fields[0].marketplace_seller_details.name, "Shop A");
+  assert.equal(sellerChange.update.line_item_fields[0].marketplace_seller_details.name, "Shop B");
+  const actual = runCase(sellerChange);
+  assert.equal(actual.status, 409);
+  assert.equal(actual.code, "session_changed");
+  assert.equal(actual.message_resolution, "requires_buyer_review");
+  assert.equal(actual.message_param, "$.line_items[0].marketplace_seller_details");
+});
+
+test("ACP #343 7h applies fulfillment 990 from the update object", () => {
+  const { doc } = loadConformance();
+  const hold = doc.cases.find((c: { id: string }) => c.id === "7h-3ds-update-during-hold-ends-it");
+  assert.equal(hold.update.fulfillment, 990);
+  assert.equal(hold.update.new_revision, "rev_2");
+  assert.equal(hold.update.change, undefined);
+  const actual = runCase(hold);
+  assert.equal(actual.status, 409);
+  assert.equal(actual.code, "session_changed");
+  assert.equal(actual.charged_total, 0);
+});
+
+test("ACP #343 8a retains the §6.9 refusal record with both digests and nothing charged", () => {
+  const { doc } = loadConformance();
+  const refusal = doc.cases.find((c: { id: string }) => c.id === "8a-refusal-is-recorded");
+  const actual = runCase(refusal);
+  assert.equal(actual.status, 409);
+  assert.equal(actual.code, "purchase_changed");
+  assert.equal(actual.param, "$.approved_purchase");
+  assert.equal(actual.psp_called, false);
+  assert.equal(actual.charged_total, 0);
+  assert.deepEqual(actual.refusal_record, refusal.expect.refusal_record);
+  assert.equal(actual.refusal_record?.approved_purchase?.amount, 3490);
+  assert.equal(actual.refusal_record?.recomputed.amount, 3778);
+  assert.equal(actual.refusal_record?.charged_total, 0);
+  const seller = testSellerKey();
+  assert.equal(verifySignedRefusal(actual.signed_refusal, seller.did), "OK");
 });
 
 test("ACP #343 expected_revision is checked before the digest", () => {

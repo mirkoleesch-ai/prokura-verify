@@ -4,7 +4,7 @@ Worked material for [ACP pull request #343](https://github.com/agentic-commerce-
 
 Two layers live here.
 
-1. **Official conformance vectors.** [`conformance.approved_completion.json`](conformance.approved_completion.json) is the file from PR #343 at commit `fcc0bfa825e0e8c9b40a7d783d2e1ab298da5b30`. [`CONFORMANCE.md`](CONFORMANCE.md) records the vector-by-vector run. §4.4.1 `approved_purchase` carries `amount`, `currency` and `line_items_hash`: SHA-256 over the RFC 8785 serialization of `[[id, quantity, total], ...]`. The seller recomputes that digest from the session it is about to charge and refuses with `409 purchase_changed`. A §6.9 retry is compared with the digest stored with the first outcome.
+1. **Official conformance vectors.** [`conformance.approved_completion.json`](conformance.approved_completion.json) is the file from PR #343 at commit `13b9b7ac2bdbf46228d3091b56be6c03b5348fb2`. [`CONFORMANCE.md`](CONFORMANCE.md) records the vector-by-vector run. §4.4.1 `approved_purchase` carries `amount`, `currency` and `line_items_hash`: SHA-256 over the RFC 8785 serialization of `[[id, quantity, total], ...]`. The seller recomputes that digest from the session it is about to charge and refuses with `409 purchase_changed`. A §6.9 retry is compared with the digest stored with the first outcome. Each `409` is retained with the approved and recomputed values.
 2. **Earlier Prokura signed-state fixtures.** The `canonical-approved-state.json` and `vector-*.json` files hash `{ total, currency, line_items, merchant, allowance }` and add a buyer signature plus a seller-signed refusal. That digest is not the §4.4.1 digest. Those files still show offline verification of a signed match and a signed refusal.
 
 All keys are throwaway test keys (`TEST KEY` in the file `note`). They are not Prokura production keys. Verification uses public keys only.
@@ -13,8 +13,8 @@ All keys are throwaway test keys (`TEST KEY` in the file `note`). They are not P
 
 | File | Role |
 |---|---|
-| [`conformance.approved_completion.json`](conformance.approved_completion.json) | The 30 cases from ACP PR #343. |
-| [`CONFORMANCE.md`](CONFORMANCE.md) | Vector-by-vector expected vs actual results against commit `fcc0bfa825e0e8c9b40a7d783d2e1ab298da5b30`. |
+| [`conformance.approved_completion.json`](conformance.approved_completion.json) | The 31 cases from ACP PR #343. |
+| [`CONFORMANCE.md`](CONFORMANCE.md) | Vector-by-vector expected vs actual results against commit `13b9b7ac2bdbf46228d3091b56be6c03b5348fb2`. |
 
 ```bash
 cd verifier/typescript && npx tsx src/acp343-conformance.ts
@@ -48,7 +48,7 @@ From a clone, TypeScript: `cd verifier/typescript && npm run verify -- FILE --se
 
 ## What this shows
 
-The conformance runner executes every official case: JCS `line_items_hash`, `409 purchase_changed` without a charge, `expected_revision` before the digest, and §6.9 retries against the stored digest. On a `409` it also emits a seller-signed refusal that names the approved digest and the recomputed digest.
+The conformance runner executes every official case: JCS `line_items_hash`, `409 purchase_changed` without a charge, `expected_revision` before the digest, §6.9 retries against the stored digest, and §6.9 refusal retention (`8a`). On a `409` it retains the approved and recomputed values and also emits a seller-signed refusal that names both digests.
 
 The signed-state fixtures show a buyer signature over the earlier Prokura object. The verifier recomputes both hashes from the recorded objects; it does not trust a stored digest alone. A matching live session can complete. A drifted session that still claims a charge fails. A drifted session whose refusal is signed, uncharged and un-recalculated verifies as intact refusal evidence.
 
