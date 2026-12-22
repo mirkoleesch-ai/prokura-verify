@@ -1,0 +1,6 @@
+Kauf prüfen
+
+Artikel: Feldnotizbuch
+Zahlungsempfänger: Example Shop (shop.example)
+Betrag: 24,00 EUR
+Rückgabe: 30 Tage Rückgaberecht. Unbenutzte Artikel können innerhalb von 30 Tagen zurückgegeben werden.

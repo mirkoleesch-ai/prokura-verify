@@ -3,6 +3,7 @@
 // derived from a labeled seed. Production keys are never used.
 //
 //   fixtures/interop/ap2-trucehq-ambiguous-description/
+//   fixtures/interop/ap2-393-review-binding/
 //   fixtures/interop/ossf-66-signed-refusal-replay/
 //   fixtures/interop/ossf-61-revocation-tie/
 //   fixtures/interop/acp-343-approved-state-binding/
@@ -210,6 +211,116 @@ function writeAp2() {
   writeVerify(allowPath, join(dir, "verify-allow.json"), server.did);
   writeVerify(tamperedPath, join(dir, "verify-tampered-description.json"), server.did);
   console.log("wrote AP2/TruceHQ vectors", server.did);
+}
+
+// --- 1b. AP2 #393 review_binding / German-terms drift ---------------------------
+
+const REVIEW_SUMMARY_EN_US = [
+  "Review purchase",
+  "",
+  "Item: Field notebook",
+  "Payee: Example Shop (shop.example)",
+  "Amount: 24.00 EUR",
+  "Returns: 30 Tage Rückgaberecht. Unbenutzte Artikel können innerhalb von 30 Tagen zurückgegeben werden.",
+  "",
+].join("\n");
+
+const REVIEW_SUMMARY_DE_DE = [
+  "Kauf prüfen",
+  "",
+  "Artikel: Feldnotizbuch",
+  "Zahlungsempfänger: Example Shop (shop.example)",
+  "Betrag: 24,00 EUR",
+  "Rückgabe: 30 Tage Rückgaberecht. Unbenutzte Artikel können innerhalb von 30 Tagen zurückgegeben werden.",
+  "",
+].join("\n");
+
+function writeAp2ReviewBinding() {
+  const dir = join(INTEROP, "ap2-393-review-binding");
+  mkdirSync(dir, { recursive: true });
+  const summaryPath = join(dir, "rendered-summary.en-US.txt");
+  const germanPath = join(dir, "rendered-summary.de-DE.txt");
+  writeFileSync(summaryPath, REVIEW_SUMMARY_EN_US);
+  writeFileSync(germanPath, REVIEW_SUMMARY_DE_DE);
+  const rendered_summary_digest = sha256Prefixed(REVIEW_SUMMARY_EN_US);
+
+  const server = testKey("ap2-393-review-binding/server");
+  const agent = testKey("ap2-393-review-binding/agent");
+  const mandateId = "01INTEROPAP2REVIEW000001";
+  const principal = "did:web:interop.example";
+  const payee = { type: "domain", value: "shop.example", name: "Example Shop" };
+  const unsigned = {
+    mandateId,
+    agentId: agent.did,
+    amount: "24.00",
+    currency: "EUR",
+    payee,
+    purpose: "goods",
+    reference: {
+      description: "Field notebook with 30-day returns",
+      item: "Field notebook",
+    },
+    review_binding: {
+      rendered_summary_digest,
+      language_tag: "en-US",
+      terms_locale: "de-DE",
+    },
+    rail: "mollie",
+    protocol: "ap2",
+    nonce: "ap2-review-bind-nonce01",
+    createdAt: "2026-12-22T12:00:00.000Z",
+  };
+  const intent = signedIntent(unsigned, agent);
+  const record: any = {
+    id: "01INTEROPAP2REVIEWALLOW1",
+    prevHash: GENESIS,
+    kind: "pay",
+    refId: null,
+    mandateId,
+    agentId: agent.did,
+    principalId: principal,
+    intent,
+    intentHash: intentHash(intent),
+    decision: "allow",
+    reasons: ["OK"],
+    stepUp: null,
+    gateState: gateState("2026-12-22T12:00:00.100Z"),
+    rail: "mollie",
+    railRef: null,
+    railStatus: null,
+    amount: "24.00",
+    currency: "EUR",
+    payee,
+    createdAt: "2026-12-22T12:00:00.200Z",
+    v: 2,
+    mandateSeq: 1,
+    mandatePrevHash: GENESIS,
+    agentName: "interop-ap2-agent",
+  };
+  finishRecord(record, server);
+  const body = {
+    format: "nachweis/v1",
+    note: "SYNTHETIC interop test data signed with a throwaway key. Not issued by Prokura. TEST KEY labels: ap2-393-review-binding/server and /agent. Gate decision allow for a 24.00 EUR field notebook under a 50.00 EUR cap. Amount, payee and item match. intent.review_binding commits rendered_summary_digest over the exact UTF-8 bytes of rendered-summary.en-US.txt, with language_tag en-US and terms_locale de-DE. The offline verifier checks integrity and signatures only; it does not interpret locale drift or emit interpretation: disputed (docs/nachweis-format.md §7).",
+    exportedAt: "2026-12-22T12:00:01.000Z",
+    subject: record.id,
+    records: [record],
+    credential: credential({
+      mandateId, agentDid: agent.did, principal, currency: "EUR", capPerTx: "50.00", fourEyesAbove: "50.00",
+      payee, purposes: ["goods"], validFrom: "2026-12-22T11:00:00.000Z", validUntil: "2026-12-22T13:00:00.000Z",
+    }),
+    server: server.did,
+  };
+  const allowPath = join(dir, "bundle-allow.json");
+  writeJson(allowPath, signExport(body, server));
+
+  const tampered = JSON.parse(JSON.stringify(signExport(body, server)));
+  tampered.records[0].intent.review_binding.terms_locale = "en-US";
+  const tamperedPath = join(dir, "bundle-tampered-review-binding.json");
+  writeJson(tamperedPath, tampered);
+
+  writeVerify(allowPath, join(dir, "verify-allow.json"), server.did);
+  writeVerify(tamperedPath, join(dir, "verify-tampered-review-binding.json"), server.did);
+  console.log("wrote AP2 #393 review_binding vectors", server.did);
 }
 
 // --- 2. OpenSSF #66 signed-refusal replay --------------------------------------
@@ -697,6 +808,7 @@ function writeX4024116() {
 }
 
 writeAp2();
+writeAp2ReviewBinding();
 writeOssf66();
 writeOssf61();
 writeAcp343();

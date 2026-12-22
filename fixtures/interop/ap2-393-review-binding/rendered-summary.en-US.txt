@@ -1,0 +1,6 @@
+Review purchase
+
+Item: Field notebook
+Payee: Example Shop (shop.example)
+Amount: 24.00 EUR
+Returns: 30 Tage Rückgaberecht. Unbenutzte Artikel können innerhalb von 30 Tagen zurückgegeben werden.

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import pathlib
 
@@ -55,6 +56,58 @@ def test_ap2_trucehq_tampered_description_fails(capsys):
         "ap2-trucehq-ambiguous-description",
         "bundle-tampered-description.json",
         "verify-tampered-description.json",
+        False,
+        capsys,
+    )
+
+
+def test_ap2_393_review_binding_allow_verifies(capsys):
+    d = fx("ap2-393-review-binding", "bundle-allow.json")
+    summary = (FIX / "ap2-393-review-binding" / "rendered-summary.en-US.txt").read_bytes()
+    german = (FIX / "ap2-393-review-binding" / "rendered-summary.de-DE.txt").read_bytes()
+    digest = "sha256:" + hashlib.sha256(summary).hexdigest()
+    german_digest = "sha256:" + hashlib.sha256(german).hexdigest()
+    binding = d["records"][0]["intent"]["review_binding"]
+    assert d["records"][0]["decision"] == "allow"
+    assert d["records"][0]["reasons"] == ["OK"]
+    assert d["records"][0]["amount"] == "24.00" and d["records"][0]["currency"] == "EUR"
+    assert d["records"][0]["intent"]["amount"] == "24.00"
+    assert d["records"][0]["intent"]["payee"]["value"] == "shop.example"
+    assert d["records"][0]["payee"]["value"] == "shop.example"
+    assert d["records"][0]["intent"]["reference"]["item"] == "Field notebook"
+    assert binding["rendered_summary_digest"] == digest
+    assert digest != german_digest
+    assert binding["language_tag"] == "en-US"
+    assert binding["terms_locale"] == "de-DE"
+    assert binding["language_tag"] != binding["terms_locale"]
+    assert "30 Tage Rückgaberecht".encode("utf-8") in summary
+    r = verify_nachweis(d, d["server"])
+    assert r["ok"], json.dumps(r, indent=2)
+    assert r["exportProof"] == "OK" and r["records"][0]["intentHash"] == "OK"
+    report = json.dumps(r)
+    assert "interpretation" not in report and "disputed" not in report
+    committed = text("ap2-393-review-binding", "verify-allow.json")
+    assert "interpretation" not in committed and "disputed" not in committed
+    _assert_cli_matches("ap2-393-review-binding", "bundle-allow.json", "verify-allow.json", True, capsys)
+
+
+def test_ap2_393_tampered_review_binding_fails(capsys):
+    original = fx("ap2-393-review-binding", "bundle-allow.json")
+    d = fx("ap2-393-review-binding", "bundle-tampered-review-binding.json")
+    assert d["records"][0]["intent"]["review_binding"]["terms_locale"] == "en-US"
+    assert d["records"][0]["intent"]["review_binding"]["language_tag"] == original["records"][0]["intent"]["review_binding"]["language_tag"]
+    assert d["records"][0]["hash"] == original["records"][0]["hash"]
+    assert d["records"][0]["signature"] == original["records"][0]["signature"]
+    r = verify_nachweis(d, d["server"])
+    assert r["ok"] is False and r["verdict"] == "not_verified"
+    assert r["records"][0]["hash"] == "FAIL"
+    assert r["records"][0]["intentHash"] == "FAIL"
+    assert r["records"][0]["agentSignature"] == "FAIL"
+    assert r["exportProof"] == "FAIL"
+    _assert_cli_matches(
+        "ap2-393-review-binding",
+        "bundle-tampered-review-binding.json",
+        "verify-tampered-review-binding.json",
         False,
         capsys,
     )

@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -74,6 +75,78 @@ test("AP2/TruceHQ tampered description fails integrity", () => {
     "ap2-trucehq-ambiguous-description",
     "bundle-tampered-description.json",
     "verify-tampered-description.json",
+    false,
+  );
+});
+
+test("AP2 #393 review_binding allow bundle verifies and stays silent on interpretation", () => {
+  const d = interop("ap2-393-review-binding", "bundle-allow.json");
+  const summary = readFileSync(new URL("../../../fixtures/interop/ap2-393-review-binding/rendered-summary.en-US.txt", import.meta.url));
+  const german = readFileSync(new URL("../../../fixtures/interop/ap2-393-review-binding/rendered-summary.de-DE.txt", import.meta.url));
+  const digest = "sha256:" + createHash("sha256").update(summary).digest("hex");
+  const germanDigest = "sha256:" + createHash("sha256").update(german).digest("hex");
+  assert.equal(d.records[0].decision, "allow");
+  assert.deepEqual(d.records[0].reasons, ["OK"]);
+  assert.equal(d.records[0].intent.amount, "24.00");
+  assert.equal(d.records[0].amount, "24.00");
+  assert.equal(d.records[0].currency, "EUR");
+  assert.equal(d.records[0].intent.payee.value, "shop.example");
+  assert.equal(d.records[0].payee.value, "shop.example");
+  assert.equal(d.records[0].intent.reference.item, "Field notebook");
+  assert.equal(d.records[0].intent.review_binding.rendered_summary_digest, digest);
+  assert.notEqual(digest, germanDigest);
+  assert.equal(d.records[0].intent.review_binding.language_tag, "en-US");
+  assert.equal(d.records[0].intent.review_binding.terms_locale, "de-DE");
+  assert.notEqual(
+    d.records[0].intent.review_binding.language_tag,
+    d.records[0].intent.review_binding.terms_locale,
+  );
+  assert.match(summary.toString("utf8"), /30 Tage Rückgaberecht/);
+  const r = verifyNachweis(d, { serverKey: d.server });
+  assert.equal(r.ok, true, JSON.stringify(r, null, 2));
+  assert.equal(r.exportProof, "OK");
+  assert.equal(r.records[0].intentHash, "OK");
+  assert.equal(r.records[0].hash, "OK");
+  assert.equal(r.records[0].signature, "OK");
+  assert.equal(r.records[0].agentSignature, "OK");
+  const report = JSON.stringify(r);
+  assert.equal(report.includes("interpretation"), false);
+  assert.equal(report.includes("disputed"), false);
+  assertCliMatchesCommitted("ap2-393-review-binding", "bundle-allow.json", "verify-allow.json", true);
+  const committed = interopText("ap2-393-review-binding", "verify-allow.json");
+  assert.equal(committed.includes("interpretation"), false);
+  assert.equal(committed.includes("disputed"), false);
+  const text = runCli(interopPath("ap2-393-review-binding", "bundle-allow.json"), d.server);
+  assert.equal(text.status, 0, text.stderr);
+  assert.equal(text.stdout.trim().split("\n").at(-1), "VERIFIED");
+  assert.equal(text.stdout.includes("interpretation"), false);
+  assert.equal(text.stdout.includes("disputed"), false);
+});
+
+test("AP2 #393 tampered review_binding fails integrity", () => {
+  const original = interop("ap2-393-review-binding", "bundle-allow.json");
+  const d = interop("ap2-393-review-binding", "bundle-tampered-review-binding.json");
+  assert.equal(d.records[0].intent.review_binding.terms_locale, "en-US");
+  assert.equal(d.records[0].intent.review_binding.language_tag, original.records[0].intent.review_binding.language_tag);
+  assert.equal(
+    d.records[0].intent.review_binding.rendered_summary_digest,
+    original.records[0].intent.review_binding.rendered_summary_digest,
+  );
+  assert.equal(d.records[0].hash, original.records[0].hash);
+  assert.equal(d.records[0].signature, original.records[0].signature);
+  assert.equal(d.records[0].intent.agentSignature, original.records[0].intent.agentSignature);
+  assert.equal(d.proof.signature, original.proof.signature);
+  const r = verifyNachweis(d, { serverKey: d.server });
+  assert.equal(r.ok, false);
+  assert.equal(r.verdict, "not_verified");
+  assert.equal(r.records[0].hash, "FAIL");
+  assert.equal(r.records[0].intentHash, "FAIL");
+  assert.equal(r.records[0].agentSignature, "FAIL");
+  assert.equal(r.exportProof, "FAIL");
+  assertCliMatchesCommitted(
+    "ap2-393-review-binding",
+    "bundle-tampered-review-binding.json",
+    "verify-tampered-review-binding.json",
     false,
   );
 });
