@@ -1,0 +1,209 @@
+{
+  "format": "nachweis/v1",
+  "note": "SYNTHETIC interop test data signed with a throwaway key. Not issued by Prokura. TEST KEY labels: ossf-61-revocation-tie/server and /agent. Pair A: receivedAt equals statusAtSubmission.readAt (2026-12-20T10:15:30.000Z) and revocationSeq 1 is above the read's 0, so revocationSeq decides: revocationRead=LAG. Hashes and signatures verify. LAG does not fail the export (docs/nachweis-format.md §3.8).",
+  "exportedAt": "2026-12-20T10:15:32.000Z",
+  "subject": "M1-EXEC",
+  "records": [
+    {
+      "mandateId": "01INTEROPOSSF61TIE0000001",
+      "agentId": "did:key:z6MktZsWhTxNzXPvSfrWBnGWR1quCpZ477odCkJzmoxPKNqJ",
+      "principalId": "did:web:interop.example",
+      "rail": "mollie",
+      "amount": "9.00",
+      "currency": "USD",
+      "payee": {
+        "type": "domain",
+        "value": "shop.example"
+      },
+      "stepUp": null,
+      "v": 2,
+      "agentName": "interop-ossf61-agent",
+      "id": "M1-ALLOW",
+      "kind": "pay",
+      "refId": null,
+      "decision": "allow",
+      "reasons": [
+        "OK"
+      ],
+      "gateState": {
+        "now": "2026-12-20T10:15:00.000Z",
+        "spentThisPeriod": "0.00",
+        "seenInvoiceHashes": [],
+        "seenNonces": [],
+        "revocationBit": false,
+        "credentialProofValid": true,
+        "stepUpApproved": false
+      },
+      "intent": {
+        "mandateId": "01INTEROPOSSF61TIE0000001",
+        "agentId": "did:key:z6MktZsWhTxNzXPvSfrWBnGWR1quCpZ477odCkJzmoxPKNqJ",
+        "amount": "9.00",
+        "currency": "USD",
+        "payee": {
+          "type": "domain",
+          "value": "shop.example"
+        },
+        "purpose": "goods",
+        "reference": {},
+        "rail": "mollie",
+        "protocol": "ap2",
+        "nonce": "ossf61-tie-allow-nonce-01",
+        "createdAt": "2026-12-20T10:15:00.000Z",
+        "agentSignature": "tLw2flvqZjiA3l-eMGxuTEkWw6jBbuhqM7yoUIpQCZD9LNw_wwdjIIwkniOSPF9JzKNyEqhOZW3wYh2fuP9sBg=="
+      },
+      "intentHash": "sha256:b3b5e81c71ed19038d62027577e6802ca763f59f121e832ebaf342afb2b19a9b",
+      "railRef": null,
+      "railStatus": null,
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "createdAt": "2026-12-20T10:15:00.500Z",
+      "mandateSeq": 1,
+      "mandatePrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "d7f11b33638f49742879100ea378e911c53c7eb2c5f1f3e9813646ce26a5b459",
+      "signature": "tRRPW9a0B3ZIU2G9TjbjrIMEU_BibCBME4AOJUmt5DrkyLM5I98ySjUCO06ioFyg4j2uFTYr7szdbO8J7cAXAw=="
+    },
+    {
+      "id": "M1-REVOKE",
+      "kind": "revocation",
+      "refId": null,
+      "mandateId": "01INTEROPOSSF61TIE0000001",
+      "agentId": null,
+      "principalId": "did:web:interop.example",
+      "intent": null,
+      "intentHash": null,
+      "decision": null,
+      "reasons": [],
+      "stepUp": null,
+      "gateState": null,
+      "rail": null,
+      "railRef": null,
+      "railStatus": null,
+      "amount": null,
+      "currency": null,
+      "payee": null,
+      "createdAt": "2026-12-20T10:15:30.500Z",
+      "v": 2,
+      "mandateSeq": 2,
+      "mandatePrevHash": "d7f11b33638f49742879100ea378e911c53c7eb2c5f1f3e9813646ce26a5b459",
+      "agentName": null,
+      "prevHash": "d7f11b33638f49742879100ea378e911c53c7eb2c5f1f3e9813646ce26a5b459",
+      "requestedBy": "did:web:interop.example",
+      "receivedAt": "2026-12-20T10:15:30.000Z",
+      "receivedAtClock": "operator",
+      "revocationSeq": 1,
+      "hash": "7b3f1025aa8cf386e08f9bdeaf15e33d38cf99b12ce45902a1ee0df71b65d199",
+      "signature": "VuSouUYySZt83dou4LHqLbAYKW9jnIVtbMEv85QCKePSVGUDZPw7tqbnmcszx_ZkmC02uhwLhSMYitC_mCZ-Dw=="
+    },
+    {
+      "mandateId": "01INTEROPOSSF61TIE0000001",
+      "agentId": "did:key:z6MktZsWhTxNzXPvSfrWBnGWR1quCpZ477odCkJzmoxPKNqJ",
+      "principalId": "did:web:interop.example",
+      "rail": "mollie",
+      "amount": "9.00",
+      "currency": "USD",
+      "payee": {
+        "type": "domain",
+        "value": "shop.example"
+      },
+      "stepUp": null,
+      "v": 2,
+      "agentName": "interop-ossf61-agent",
+      "id": "M1-EXEC",
+      "kind": "execution",
+      "refId": "M1-ALLOW",
+      "decision": null,
+      "reasons": [],
+      "gateState": null,
+      "intent": {
+        "mandateId": "01INTEROPOSSF61TIE0000001",
+        "agentId": "did:key:z6MktZsWhTxNzXPvSfrWBnGWR1quCpZ477odCkJzmoxPKNqJ",
+        "amount": "9.00",
+        "currency": "USD",
+        "payee": {
+          "type": "domain",
+          "value": "shop.example"
+        },
+        "purpose": "goods",
+        "reference": {},
+        "rail": "mollie",
+        "protocol": "ap2",
+        "nonce": "ossf61-tie-allow-nonce-01",
+        "createdAt": "2026-12-20T10:15:00.000Z",
+        "agentSignature": "tLw2flvqZjiA3l-eMGxuTEkWw6jBbuhqM7yoUIpQCZD9LNw_wwdjIIwkniOSPF9JzKNyEqhOZW3wYh2fuP9sBg=="
+      },
+      "intentHash": "sha256:b3b5e81c71ed19038d62027577e6802ca763f59f121e832ebaf342afb2b19a9b",
+      "railRef": "tr_interop_tie_1",
+      "railStatus": "open",
+      "prevHash": "7b3f1025aa8cf386e08f9bdeaf15e33d38cf99b12ce45902a1ee0df71b65d199",
+      "createdAt": "2026-12-20T10:15:31.000Z",
+      "mandateSeq": 3,
+      "mandatePrevHash": "7b3f1025aa8cf386e08f9bdeaf15e33d38cf99b12ce45902a1ee0df71b65d199",
+      "statusAtSubmission": {
+        "readAt": "2026-12-20T10:15:30.000Z",
+        "revocationSeq": 0
+      },
+      "hash": "5735147f8639a8d7a7a9f6c7df193580761735024335412d501fa974d45b9398",
+      "signature": "DQxUZb1e0qrn_fh_48FeBiqcUTYkY_JYXOjJU9ay8H_Vf09ljubEY0zOLXoq5Rm0vlbgRwrd4hwSeweujZOEDQ=="
+    }
+  ],
+  "credential": {
+    "@context": [
+      "https://www.w3.org/ns/credentials/v2",
+      "https://prokura.network/ns/v1"
+    ],
+    "id": "urn:ulid:01INTEROPOSSF61TIE0000001",
+    "type": [
+      "VerifiableCredential",
+      "AgentAuthorityCredential"
+    ],
+    "issuer": "did:web:interop.example",
+    "validFrom": "2026-12-20T10:00:00.000Z",
+    "validUntil": "2026-12-20T11:00:00.000Z",
+    "credentialSubject": {
+      "id": "did:key:z6MktZsWhTxNzXPvSfrWBnGWR1quCpZ477odCkJzmoxPKNqJ",
+      "principal": {
+        "id": "did:web:interop.example",
+        "legalName": "interop test principal"
+      },
+      "grantedBy": {
+        "name": "interop test",
+        "method": "demo-unsigned"
+      },
+      "scope": {
+        "currency": "USD",
+        "capPerTx": "120.00",
+        "capPeriod": {
+          "amount": "500.00",
+          "period": "P1D"
+        },
+        "fourEyesAbove": "120.00",
+        "payees": [
+          {
+            "type": "domain",
+            "value": "shop.example"
+          }
+        ],
+        "rails": [
+          "mollie"
+        ],
+        "purposes": [
+          "goods"
+        ]
+      },
+      "delegation": {
+        "subDelegate": false,
+        "maxDepth": 0,
+        "parent": null
+      },
+      "evidence": {
+        "retainDays": 3650,
+        "exportFormat": "nachweis/v1"
+      }
+    }
+  },
+  "server": "did:key:z6MkntqY9GELU2LpZ8qrDrszbdgsVUGPWKbHpmw6vRuqbS5z",
+  "proof": {
+    "type": "Ed25519Canonical",
+    "verificationMethod": "did:key:z6MkntqY9GELU2LpZ8qrDrszbdgsVUGPWKbHpmw6vRuqbS5z",
+    "signature": "VNzJZVmbz4WXdUU5aTlFfHZGh7wNqOdcXWcZtBZ4PW3WLRyz1wzYltExc1zngJV7OWL8MaGr7oV6pvsriCJQBw=="
+  }
+}

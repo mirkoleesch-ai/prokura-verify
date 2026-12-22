@@ -1,0 +1,46 @@
+{
+  "kind": "nachweis",
+  "ok": true,
+  "records": [
+    {
+      "id": "M1-ALLOW",
+      "kind": "pay",
+      "decision": "allow",
+      "hash": "OK",
+      "mandateLink": "OK (genesis)",
+      "link": "OK (genesis)",
+      "signature": "OK",
+      "intentHash": "OK",
+      "agentSignature": "OK",
+      "agentIsCredentialSubject": "OK"
+    },
+    {
+      "id": "M1-REVOKE",
+      "kind": "revocation",
+      "decision": null,
+      "hash": "OK",
+      "mandateLink": "OK",
+      "link": "OK",
+      "signature": "OK",
+      "revocation": "OK"
+    },
+    {
+      "id": "M1-EXEC",
+      "kind": "execution",
+      "decision": null,
+      "hash": "OK",
+      "mandateLink": "OK",
+      "link": "OK",
+      "signature": "OK",
+      "intentHash": "OK",
+      "agentSignature": "OK",
+      "agentIsCredentialSubject": "OK",
+      "revocationRead": "NOT_COMPARED (revocation M1-REVOKE omits revocationSeq)"
+    }
+  ],
+  "warnings": [],
+  "revocationReadsLagging": 0,
+  "exportProof": "OK",
+  "globalLinksNotCheckable": 0,
+  "verdict": "verified"
+}

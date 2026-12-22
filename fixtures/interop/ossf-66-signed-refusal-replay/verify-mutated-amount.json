@@ -1,0 +1,23 @@
+{
+  "kind": "nachweis",
+  "ok": false,
+  "records": [
+    {
+      "id": "01INTEROPOSSF66DENY000001",
+      "kind": "pay",
+      "decision": "deny",
+      "hash": "OK",
+      "mandateLink": "OK (genesis)",
+      "link": "OK (genesis)",
+      "signature": "FAIL",
+      "intentHash": "FAIL",
+      "agentSignature": "FAIL",
+      "agentIsCredentialSubject": "OK"
+    }
+  ],
+  "warnings": [],
+  "revocationReadsLagging": 0,
+  "exportProof": "FAIL",
+  "globalLinksNotCheckable": 0,
+  "verdict": "not_verified"
+}

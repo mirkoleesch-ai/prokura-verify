@@ -1,0 +1,132 @@
+{
+  "format": "nachweis/v1",
+  "note": "SYNTHETIC interop test data signed with a throwaway key. Not issued by Prokura. TEST KEY labels: ap2-trucehq-ambiguous-description/server and /agent. Gate decision allow for a 95.00 USD cream item under a 120.00 USD cap. reference.description holds the user's words. The offline verifier checks integrity and signatures only; it does not interpret cream versus not white (docs/nachweis-format.md §7).",
+  "exportedAt": "2026-12-21T08:00:01.000Z",
+  "subject": "01INTEROPAP2TRUCEHQALLOW1",
+  "records": [
+    {
+      "id": "01INTEROPAP2TRUCEHQALLOW1",
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "kind": "pay",
+      "refId": null,
+      "mandateId": "01INTEROPAP2TRUCEHQ000001",
+      "agentId": "did:key:z6MkopeFCJUv9da5EsxX3xNfsGJYCFrsSoHZdKeLD51csXMm",
+      "principalId": "did:web:interop.example",
+      "intent": {
+        "mandateId": "01INTEROPAP2TRUCEHQ000001",
+        "agentId": "did:key:z6MkopeFCJUv9da5EsxX3xNfsGJYCFrsSoHZdKeLD51csXMm",
+        "amount": "95.00",
+        "currency": "USD",
+        "payee": {
+          "type": "domain",
+          "value": "shoes.example",
+          "name": "Example Shoes"
+        },
+        "purpose": "goods",
+        "reference": {
+          "description": "running shoes, size 42, white or cream, under $120",
+          "item": "cream running shoes, size 42"
+        },
+        "rail": "mollie",
+        "protocol": "ap2",
+        "nonce": "ap2-trucehq-allow-nonce01",
+        "createdAt": "2026-12-21T08:00:00.000Z",
+        "agentSignature": "C7hKxfGygiwISNXMlPby7JK8ZfDAkju0pvdS1z_Dvoks57XJGkOrP93kubz8mtYkDvLuum415nwfQ3iK5FDEAQ=="
+      },
+      "intentHash": "sha256:fd9fdd9c58dfa4b543a850455b3482a47577a4e723be67cfad6a48ea58e600d7",
+      "decision": "allow",
+      "reasons": [
+        "OK"
+      ],
+      "stepUp": null,
+      "gateState": {
+        "now": "2026-12-21T08:00:00.100Z",
+        "spentThisPeriod": "0.00",
+        "seenInvoiceHashes": [],
+        "seenNonces": [],
+        "revocationBit": false,
+        "credentialProofValid": true,
+        "stepUpApproved": false
+      },
+      "rail": "mollie",
+      "railRef": null,
+      "railStatus": null,
+      "amount": "95.00",
+      "currency": "USD",
+      "payee": {
+        "type": "domain",
+        "value": "shoes.example",
+        "name": "Example Shoes"
+      },
+      "createdAt": "2026-12-21T08:00:00.200Z",
+      "v": 2,
+      "mandateSeq": 1,
+      "mandatePrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "agentName": "interop-ap2-agent",
+      "hash": "153b92d8db034cf381b33a0e2061d8bba051b4d26a97f051182a0fb9c65779f6",
+      "signature": "ozFbWYv534sIois7uuPtf4F-uJN8ncueW32MHyxg8nzmdeACNaQ6o2g-MDhGeUivn9aGfWI-pzgKZ_4A8GsDBQ=="
+    }
+  ],
+  "credential": {
+    "@context": [
+      "https://www.w3.org/ns/credentials/v2",
+      "https://prokura.network/ns/v1"
+    ],
+    "id": "urn:ulid:01INTEROPAP2TRUCEHQ000001",
+    "type": [
+      "VerifiableCredential",
+      "AgentAuthorityCredential"
+    ],
+    "issuer": "did:web:interop.example",
+    "validFrom": "2026-12-21T07:00:00.000Z",
+    "validUntil": "2026-12-21T09:00:00.000Z",
+    "credentialSubject": {
+      "id": "did:key:z6MkopeFCJUv9da5EsxX3xNfsGJYCFrsSoHZdKeLD51csXMm",
+      "principal": {
+        "id": "did:web:interop.example",
+        "legalName": "interop test principal"
+      },
+      "grantedBy": {
+        "name": "interop test",
+        "method": "demo-unsigned"
+      },
+      "scope": {
+        "currency": "USD",
+        "capPerTx": "120.00",
+        "capPeriod": {
+          "amount": "500.00",
+          "period": "P1D"
+        },
+        "fourEyesAbove": "120.00",
+        "payees": [
+          {
+            "type": "domain",
+            "value": "shoes.example",
+            "name": "Example Shoes"
+          }
+        ],
+        "rails": [
+          "mollie"
+        ],
+        "purposes": [
+          "goods"
+        ]
+      },
+      "delegation": {
+        "subDelegate": false,
+        "maxDepth": 0,
+        "parent": null
+      },
+      "evidence": {
+        "retainDays": 3650,
+        "exportFormat": "nachweis/v1"
+      }
+    }
+  },
+  "server": "did:key:z6MksasqdWWMboTs8sh8coTcd9uP9MxSaZwHziSx7mk6aDaw",
+  "proof": {
+    "type": "Ed25519Canonical",
+    "verificationMethod": "did:key:z6MksasqdWWMboTs8sh8coTcd9uP9MxSaZwHziSx7mk6aDaw",
+    "signature": "uwt8UBnF22mBc_wEhkq7KG2KJurjToyT0A6XKxS16mMH-zo4X3LgCPauR52Xqk3twg8RUvGu7OIhby2QAh12Ag=="
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "nachweis",
+  "ok": false,
+  "records": [
+    {
+      "id": "01INTEROPAP2TRUCEHQALLOW1",
+      "kind": "pay",
+      "decision": "allow",
+      "hash": "FAIL",
+      "mandateLink": "OK (genesis)",
+      "link": "OK (genesis)",
+      "signature": "OK",
+      "intentHash": "FAIL",
+      "agentSignature": "FAIL",
+      "agentIsCredentialSubject": "OK"
+    }
+  ],
+  "warnings": [],
+  "revocationReadsLagging": 0,
+  "exportProof": "FAIL",
+  "globalLinksNotCheckable": 0,
+  "verdict": "not_verified"
+}

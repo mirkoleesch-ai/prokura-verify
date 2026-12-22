@@ -1,0 +1,131 @@
+{
+  "format": "nachweis/v1",
+  "note": "SYNTHETIC interop test data signed with a throwaway key. Not issued by Prokura. TEST KEY labels: ossf-66-signed-refusal-replay/server and /agent. Signed deny: 150.00 USD exceeds capPerTx 120.00 USD (CAP_PER_TX_EXCEEDED). mandateId, mandateSeq, intent, intentHash, decision and reasons are bound under the record hash and server signature (docs/nachweis-format.md §3.2, §3.5).",
+  "exportedAt": "2026-12-21T20:00:01.000Z",
+  "subject": "01INTEROPOSSF66DENY000001",
+  "records": [
+    {
+      "id": "01INTEROPOSSF66DENY000001",
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "kind": "pay",
+      "refId": null,
+      "mandateId": "01INTEROPOSSF66REFUSAL0001",
+      "agentId": "did:key:z6MksQie9CUiAhZXzN38TmRU4g2TXZXRUHfoz2HU6KZ5QgK9",
+      "principalId": "did:web:interop.example",
+      "intent": {
+        "mandateId": "01INTEROPOSSF66REFUSAL0001",
+        "agentId": "did:key:z6MksQie9CUiAhZXzN38TmRU4g2TXZXRUHfoz2HU6KZ5QgK9",
+        "amount": "15.00",
+        "currency": "USD",
+        "payee": {
+          "type": "domain",
+          "value": "shop.example",
+          "name": "Example Shop"
+        },
+        "purpose": "goods",
+        "reference": {
+          "description": "interop signed refusal: amount exceeds mandate cap"
+        },
+        "rail": "mollie",
+        "protocol": "ap2",
+        "nonce": "ossf66-refusal-nonce-0001",
+        "createdAt": "2026-12-21T20:00:00.000Z",
+        "agentSignature": "oiPAhw4b2hRAE5aUp3nZwFdxaT5YSjbBq3U58-7ffw6K8NgVnLfRQeu3l-cdSSuf_dJXJCG9Q_aMNCuhGEKYCw=="
+      },
+      "intentHash": "sha256:3248c9c3b51c75f20a5bd182e99dc828e7116108519bd0a6622dfae9f7fb3879",
+      "decision": "deny",
+      "reasons": [
+        "CAP_PER_TX_EXCEEDED"
+      ],
+      "stepUp": null,
+      "gateState": {
+        "now": "2026-12-21T20:00:00.100Z",
+        "spentThisPeriod": "0.00",
+        "seenInvoiceHashes": [],
+        "seenNonces": [],
+        "revocationBit": false,
+        "credentialProofValid": true,
+        "stepUpApproved": false
+      },
+      "rail": "mollie",
+      "railRef": null,
+      "railStatus": null,
+      "amount": "15.00",
+      "currency": "USD",
+      "payee": {
+        "type": "domain",
+        "value": "shop.example",
+        "name": "Example Shop"
+      },
+      "createdAt": "2026-12-21T20:00:00.200Z",
+      "v": 2,
+      "mandateSeq": 1,
+      "mandatePrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "agentName": "interop-ossf66-agent",
+      "hash": "dece433e36da4db57db06e7cc4c28cb44e825d25e4aa6391c86571ffa9dba94f",
+      "signature": "MD6Uk9485DZz_1k7izod4ce1WEHizC3qrL2s5DeLSSkS_Tvpip_sRYtFvGvx4mYneqQX6ngGCjBoUuBm5XsYCQ=="
+    }
+  ],
+  "credential": {
+    "@context": [
+      "https://www.w3.org/ns/credentials/v2",
+      "https://prokura.network/ns/v1"
+    ],
+    "id": "urn:ulid:01INTEROPOSSF66REFUSAL0001",
+    "type": [
+      "VerifiableCredential",
+      "AgentAuthorityCredential"
+    ],
+    "issuer": "did:web:interop.example",
+    "validFrom": "2026-12-21T19:00:00.000Z",
+    "validUntil": "2026-12-21T21:00:00.000Z",
+    "credentialSubject": {
+      "id": "did:key:z6MksQie9CUiAhZXzN38TmRU4g2TXZXRUHfoz2HU6KZ5QgK9",
+      "principal": {
+        "id": "did:web:interop.example",
+        "legalName": "interop test principal"
+      },
+      "grantedBy": {
+        "name": "interop test",
+        "method": "demo-unsigned"
+      },
+      "scope": {
+        "currency": "USD",
+        "capPerTx": "120.00",
+        "capPeriod": {
+          "amount": "500.00",
+          "period": "P1D"
+        },
+        "fourEyesAbove": "120.00",
+        "payees": [
+          {
+            "type": "domain",
+            "value": "shop.example",
+            "name": "Example Shop"
+          }
+        ],
+        "rails": [
+          "mollie"
+        ],
+        "purposes": [
+          "goods"
+        ]
+      },
+      "delegation": {
+        "subDelegate": false,
+        "maxDepth": 0,
+        "parent": null
+      },
+      "evidence": {
+        "retainDays": 3650,
+        "exportFormat": "nachweis/v1"
+      }
+    }
+  },
+  "server": "did:key:z6MkfDmLZZJTLMJExBrQqXRxpc2mmAAMMp9bU8yJij6urpvs",
+  "proof": {
+    "type": "Ed25519Canonical",
+    "verificationMethod": "did:key:z6MkfDmLZZJTLMJExBrQqXRxpc2mmAAMMp9bU8yJij6urpvs",
+    "signature": "DHiSuH5srSs6PVgX_gje4O_6M5Ny4D6gxEQJYWzdiyX0TyDkfh5N-YzWHf4y8XVQgDRbxRzCJVM_qwubmW8iDg=="
+  }
+}
