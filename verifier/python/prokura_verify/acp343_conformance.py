@@ -3,8 +3,10 @@
 Recomputes the §4.4.1 approved_purchase digest (SHA-256 over RFC 8785
 ``[[id, quantity, total], ...]``), enforces expected_revision then the digest,
 and applies §6.9 retries against the digest stored with the first recorded
-outcome. A 409 purchase_changed or session_changed is wrapped in a
-seller-signed refusal receipt. This runner does not move money.
+outcome. Each 409 is retained as a refusal record with the approved_purchase
+received, the recomputed values, the code, and nothing charged. A
+seller-signed refusal wraps that record as a Prokura extension. This runner
+does not move money.
 """
 from __future__ import annotations
 
@@ -21,7 +23,7 @@ from . import canonicalize, did_key_to_ed25519, ed25519_ok
 ACP343_PR = {
     "repo": "agentic-commerce-protocol/agentic-commerce-protocol",
     "pull": 343,
-    "commit": "fcc0bfa825e0e8c9b40a7d783d2e1ab298da5b30",
+    "commit": "13b9b7ac2bdbf46228d3091b56be6c03b5348fb2",
     "file": "examples/unreleased/conformance.approved_completion.json",
 }
 
@@ -151,6 +153,27 @@ def _purchase_matches(approved: Dict[str, Any], live: Dict[str, Any]) -> bool:
     )
 
 
+def _line_item_field(fields: Any, index: int, key: str) -> Any:
+    if not isinstance(fields, list) or index >= len(fields) or not isinstance(fields[index], dict):
+        return None
+    return fields[index].get(key)
+
+
+def _marketplace_seller(session: Dict[str, Any]) -> Any:
+    from_line = _line_item_field(session.get("line_item_fields"), 0, "marketplace_seller_details")
+    return from_line if from_line is not None else session.get("marketplace_seller_details")
+
+
+def _refusal_record(code: str, req: Dict[str, Any], recomputed: Dict[str, Any]) -> Dict[str, Any]:
+    approved = req.get("approved_purchase")
+    return {
+        "code": code,
+        "approved_purchase": _clone(approved) if approved else None,
+        "recomputed": _clone(recomputed),
+        "charged_total": 0,
+    }
+
+
 class Seller:
     def __init__(self, raw: Dict[str, Any], token_expires_at: Optional[int], issuer: Optional[str]):
         self.session = {
@@ -166,12 +189,14 @@ class Seller:
             "links": raw.get("links"),
             "fulfillment_options": raw.get("fulfillment_options"),
             "marketplace_seller_details": raw.get("marketplace_seller_details"),
+            "line_item_fields": raw.get("line_item_fields"),
             "fulfillment_details": raw.get("fulfillment_details"),
         }
         self.token_expires_at = token_expires_at
         self.issuer = issuer
         self.held_credential: Optional[str] = None
         self.records: Dict[str, Dict[str, Any]] = {}
+        self.refusals: List[Dict[str, Any]] = []
         self.charged_total = 0
         self.orders_created = 0
         self.last_changed_field: Optional[str] = None
@@ -181,12 +206,10 @@ class Seller:
         if not update:
             return
         before = _clone(self.session)
-        change = update.get("change")
-        if isinstance(change, str) and "490" in change and "990" in change:
-            self.session["fulfillment"] = 990
         for key in (
             "fulfillment", "tax", "disclosures", "locale", "links",
-            "fulfillment_options", "marketplace_seller_details", "fulfillment_details",
+            "fulfillment_options", "marketplace_seller_details", "line_item_fields",
+            "fulfillment_details",
         ):
             if key in update:
                 self.session[key] = _clone(update[key])
@@ -217,6 +240,16 @@ class Seller:
         self.session["revision"] = self.session["revision"] + "+"
         self.last_changed_field = "fulfillment_details"
         return True
+
+    def retain_refusal(self, code: str, req: Dict[str, Any], recomputed: Dict[str, Any]) -> Dict[str, Any]:
+        record = _refusal_record(code, req, recomputed)
+        self.refusals.append(record)
+        return _clone(record)
+
+    def mark_committed(self, key: Optional[str], committed: bool) -> None:
+        if not key or key not in self.records:
+            return
+        self.records[key]["committed"] = committed
 
     def sign_refusal(self, code: str, param: str, req: Dict[str, Any], recomputed: Dict[str, Any]) -> Dict[str, Any]:
         body = {
@@ -281,6 +314,7 @@ class Seller:
             if field and field in REVIEW_PARAM:
                 result["message_resolution"] = "requires_buyer_review"
                 result["message_param"] = REVIEW_PARAM[field]
+            result["refusal_record"] = self.retain_refusal("session_changed", req, live)
             result["signed_refusal"] = self.sign_refusal("session_changed", "$.expected_revision", req, live)
             self._record(key, req, result, False)
             return result
@@ -299,6 +333,7 @@ class Seller:
                 "revision_after": self.session["revision"],
                 "recomputed": live,
             }
+            result["refusal_record"] = self.retain_refusal("purchase_changed", req, live)
             result["signed_refusal"] = self.sign_refusal("purchase_changed", "$.approved_purchase", req, live)
             self._record(key, req, result, False)
             return result
@@ -441,9 +476,11 @@ class Seller:
 
 
 def _changed_field(before: Dict[str, Any], after: Dict[str, Any]) -> Optional[str]:
-    for key in ("disclosures", "locale", "links", "fulfillment_options", "marketplace_seller_details"):
+    for key in ("disclosures", "locale", "links", "fulfillment_options"):
         if not _deep_equal(before.get(key), after.get(key)):
             return key
+    if not _deep_equal(_marketplace_seller(before), _marketplace_seller(after)):
+        return "marketplace_seller_details"
     if before.get("fulfillment") != after.get("fulfillment"):
         return "fulfillment"
     if before.get("tax") != after.get("tax"):
@@ -483,6 +520,8 @@ def run_case(case: Dict[str, Any]) -> Dict[str, Any]:
             "authentication_required" if first.get("result") == "200 authentication_required" else None
         )
         seller.complete(_first_request(first), inject=inject)
+        if isinstance(first.get("committed"), bool):
+            seller.mark_committed(first.get("idempotency_key"), first["committed"])
 
     if update and not (first and first_is_409):
         seller.apply_update(update)
@@ -523,6 +562,10 @@ def match_expect(expect: Dict[str, Any], actual: Dict[str, Any]) -> List[str]:
             continue
         if actual.get(key) != expect.get(key):
             mismatches.append(f"{key}: expected {expect.get(key)!r}, got {actual.get(key)!r}")
+    if "refusal_record" in expect and not _deep_equal(actual.get("refusal_record"), expect.get("refusal_record")):
+        mismatches.append(
+            f"refusal_record: expected {expect.get('refusal_record')!r}, got {actual.get('refusal_record')!r}"
+        )
     if isinstance(expect.get("session_status_not"), str) and actual.get("session_status") == expect["session_status_not"]:
         mismatches.append(f"session_status_not: got {actual.get('session_status')}")
     if isinstance(expect.get("not"), str) and "decline" in expect["not"] and (

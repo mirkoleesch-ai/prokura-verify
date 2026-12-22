@@ -1,5 +1,5 @@
 {
-  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store; the others have been run against at least one store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input. Cases 7a and 7b pin that revision does not change on an unchanged resend or on the move to authentication_required. In cases 7d to 7i, credential is payment_data.instrument.credential.token, and first is the complete that put the session on hold, sent with its own key.",
+  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store; the others have been run against at least one store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input. Cases 7a and 7b pin that revision does not change on an unchanged resend or on the move to authentication_required. In cases 7d to 7i, credential is payment_data.instrument.credential.token, and first is the complete that put the session on hold, sent with its own key. line_item_fields[i] holds fields of line_items[i] other than [id, quantity, total]. Case 8a pins the refusal record of §6.9.",
   "line_items_hash_input": [
     [
       "cap",
@@ -285,7 +285,8 @@
           "amount": 3490,
           "currency": "usd",
           "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
-        }
+        },
+        "committed": true
       },
       "complete": {
         "idempotency_key": "K1",
@@ -299,7 +300,8 @@
       "expect": {
         "status": 422,
         "code": "idempotency_conflict",
-        "psp_called": false
+        "psp_called": false,
+        "note": "the first complete was committed; the same key with another approved_purchase is a different body (§6.2)"
       }
     },
     {
@@ -692,15 +694,23 @@
         "fulfillment": 490,
         "tax": 0,
         "total": 3490,
-        "marketplace_seller_details": {
-          "name": "Shop A"
-        }
+        "line_item_fields": [
+          {
+            "marketplace_seller_details": {
+              "name": "Shop A"
+            }
+          }
+        ]
       },
       "approved": "rev_1",
       "update": {
-        "marketplace_seller_details": {
-          "name": "Shop B"
-        },
+        "line_item_fields": [
+          {
+            "marketplace_seller_details": {
+              "name": "Shop B"
+            }
+          }
+        ],
         "new_revision": "rev_2"
       },
       "complete": {
@@ -1174,8 +1184,8 @@
         "revision_after": "rev_1"
       },
       "update": {
-        "change": "selected fulfillment option 490 -> 990",
-        "revision_after": "rev_2",
+        "fulfillment": 990,
+        "new_revision": "rev_2",
         "session_status_after": "not authentication_required"
       },
       "complete": {
@@ -1244,6 +1254,58 @@
         "charged_total": 0,
         "level": "SHOULD",
         "note": "a second challenge for the same approval is declined, so the flow cannot loop (§4.4.1)"
+      }
+    },
+    {
+      "id": "8a-refusal-is-recorded",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "approved": "rev_1",
+      "update": {
+        "tax": 288,
+        "new_revision": "rev_2"
+      },
+      "complete": {
+        "idempotency_key": "K1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "code": "purchase_changed",
+        "param": "$.approved_purchase",
+        "psp_called": false,
+        "charged_total": 0,
+        "refusal_record": {
+          "code": "purchase_changed",
+          "approved_purchase": {
+            "amount": 3490,
+            "currency": "usd",
+            "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+          },
+          "recomputed": {
+            "amount": 3778,
+            "currency": "usd",
+            "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+          },
+          "charged_total": 0
+        },
+        "note": "the buyer approved 3490; the session the seller would charge is 3778. The refusal is retained with both values (§6.9)"
       }
     }
   ]
