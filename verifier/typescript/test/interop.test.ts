@@ -189,6 +189,40 @@ test("OpenSSF #66 mutated-amount replay fails intentHash and record signature", 
   );
 });
 
+test("OpenSSF #66 same-amount different-payee replay fails intentHash and record signature", () => {
+  const original = interop("ossf-66-signed-refusal-replay", "refusal-original.json");
+  const d = interop("ossf-66-signed-refusal-replay", "refusal-mutated-payee.json");
+  assert.equal(d.records[0].intent.amount, "150.00");
+  assert.equal(d.records[0].amount, "150.00");
+  assert.equal(d.records[0].intent.currency, "USD");
+  assert.equal(d.records[0].currency, "USD");
+  assert.equal(d.records[0].intent.amount, original.records[0].intent.amount);
+  assert.equal(d.records[0].amount, original.records[0].amount);
+  assert.equal(d.records[0].intent.currency, original.records[0].intent.currency);
+  assert.equal(d.records[0].currency, original.records[0].currency);
+  assert.equal(d.records[0].intent.payee.value, "other-shop.example");
+  assert.equal(d.records[0].payee.value, "other-shop.example");
+  assert.notEqual(d.records[0].intent.payee.value, original.records[0].intent.payee.value);
+  assert.notEqual(d.records[0].payee.value, original.records[0].payee.value);
+  assert.equal(d.records[0].signature, original.records[0].signature);
+  assert.equal(d.records[0].intent.agentSignature, original.records[0].intent.agentSignature);
+  assert.equal(d.records[0].intentHash, original.records[0].intentHash);
+  assert.equal(d.proof.signature, original.proof.signature);
+  assert.notEqual(d.records[0].hash, original.records[0].hash);
+  const r = verifyNachweis(d, { serverKey: d.server });
+  assert.equal(r.ok, false);
+  assert.equal(r.records[0].intentHash, "FAIL");
+  assert.equal(r.records[0].signature, "FAIL");
+  assert.equal(r.records[0].agentSignature, "FAIL");
+  assert.equal(r.exportProof, "FAIL");
+  assertCliMatchesCommitted(
+    "ossf-66-signed-refusal-replay",
+    "refusal-mutated-payee.json",
+    "verify-mutated-payee.json",
+    false,
+  );
+});
+
 test("OpenSSF #61 pair A: same-instant tie with revocationSeq is LAG, integrity holds", () => {
   const d = interop("ossf-61-revocation-tie", "bundle-revocation-tie-a.json");
   const r = verifyNachweis(d, { serverKey: d.server });

@@ -399,8 +399,23 @@ function writeOssf66() {
   const mutatedPath = join(dir, "refusal-mutated-amount.json");
   writeJson(mutatedPath, mutated);
 
+  // Same-amount / different-payee replay (ossf/ai-ml-security#66, @eshaanjain26):
+  // amount and currency stay "150.00" USD; only the payee is rewritten after
+  // signing. Hash is recomputed so the replay is not rejected only as a stale
+  // hash; the original record signature, intentHash, agentSignature and export
+  // proof stay. A verifier that binds amount and mandate but not payee would
+  // still accept this file.
+  const mutatedPayee = JSON.parse(JSON.stringify(original));
+  const otherPayee = { type: "domain", value: "other-shop.example", name: "Other Shop" };
+  mutatedPayee.records[0].intent.payee = otherPayee;
+  mutatedPayee.records[0].payee = otherPayee;
+  mutatedPayee.records[0].hash = recordHash(mutatedPayee.records[0]);
+  const mutatedPayeePath = join(dir, "refusal-mutated-payee.json");
+  writeJson(mutatedPayeePath, mutatedPayee);
+
   writeVerify(originalPath, join(dir, "verify-original.json"), server.did);
   writeVerify(mutatedPath, join(dir, "verify-mutated-amount.json"), server.did);
+  writeVerify(mutatedPayeePath, join(dir, "verify-mutated-payee.json"), server.did);
   console.log("wrote OpenSSF #66 vectors", server.did);
 }
 

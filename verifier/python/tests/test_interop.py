@@ -144,6 +144,41 @@ def test_ossf66_mutated_amount_replay_fails(capsys):
     )
 
 
+def test_ossf66_mutated_payee_replay_fails(capsys):
+    original = fx("ossf-66-signed-refusal-replay", "refusal-original.json")
+    d = fx("ossf-66-signed-refusal-replay", "refusal-mutated-payee.json")
+    assert d["records"][0]["intent"]["amount"] == "150.00"
+    assert d["records"][0]["amount"] == "150.00"
+    assert d["records"][0]["intent"]["currency"] == "USD"
+    assert d["records"][0]["currency"] == "USD"
+    assert d["records"][0]["intent"]["amount"] == original["records"][0]["intent"]["amount"]
+    assert d["records"][0]["amount"] == original["records"][0]["amount"]
+    assert d["records"][0]["intent"]["currency"] == original["records"][0]["intent"]["currency"]
+    assert d["records"][0]["currency"] == original["records"][0]["currency"]
+    assert d["records"][0]["intent"]["payee"]["value"] == "other-shop.example"
+    assert d["records"][0]["payee"]["value"] == "other-shop.example"
+    assert d["records"][0]["intent"]["payee"]["value"] != original["records"][0]["intent"]["payee"]["value"]
+    assert d["records"][0]["payee"]["value"] != original["records"][0]["payee"]["value"]
+    assert d["records"][0]["signature"] == original["records"][0]["signature"]
+    assert d["records"][0]["intent"]["agentSignature"] == original["records"][0]["intent"]["agentSignature"]
+    assert d["records"][0]["intentHash"] == original["records"][0]["intentHash"]
+    assert d["proof"]["signature"] == original["proof"]["signature"]
+    assert d["records"][0]["hash"] != original["records"][0]["hash"]
+    r = verify_nachweis(d, d["server"])
+    assert r["ok"] is False
+    assert r["records"][0]["intentHash"] == "FAIL"
+    assert r["records"][0]["signature"] == "FAIL"
+    assert r["records"][0]["agentSignature"] == "FAIL"
+    assert r["exportProof"] == "FAIL"
+    _assert_cli_matches(
+        "ossf-66-signed-refusal-replay",
+        "refusal-mutated-payee.json",
+        "verify-mutated-payee.json",
+        False,
+        capsys,
+    )
+
+
 def test_ossf61_pair_a_same_instant_with_seq_is_lag(capsys):
     d = fx("ossf-61-revocation-tie", "bundle-revocation-tie-a.json")
     r = verify_nachweis(d, d["server"])
