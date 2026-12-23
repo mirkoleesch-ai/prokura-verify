@@ -1,0 +1,68 @@
+{
+  "note": "TEST KEY (RFC 8032 Section 7.1 Vector 1 throwaway seed; public key d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a). 0.005 USDC > fourEyesAbove 0.004 USDC without stepUpApproved.",
+  "discussion": "https://github.com/coinbase/agentkit/issues/1748",
+  "x402_offer": {
+    "x402Version": 2,
+    "accepts": [
+      {
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "payTo": "0x811B8434b8365b48373a4620C1b9C8436Ea9833b",
+        "amount": "5000"
+      }
+    ]
+  },
+  "selected_requirement_digest": "38801e2589da3e2158965bcdcff0612dc03e4c17d59b7a8a708829f7ea80fa37",
+  "baseguard402_decision_receipt": {
+    "payload": {
+      "version": "x402-decision-v1",
+      "issued_at": "2026-12-23T10:00:00+00:00",
+      "url": "https://x402.baseguard402.xyz/api/v1/kyb-check",
+      "decision": "escalate",
+      "effective_policy_action": "prompt_human",
+      "reason_codes": [
+        "FOUR_EYES_STEP_UP_REQUIRED"
+      ],
+      "requirement_digest": "38801e2589da3e2158965bcdcff0612dc03e4c17d59b7a8a708829f7ea80fa37",
+      "policy_digest": "821ab605d141bb6a66700a0da0b703cfb1e4e9e0897bc7eaeb89310da715fdd0",
+      "policy_id": "01M8C99TD64W7PVCKF0X97TESV",
+      "mandate_id": "01M8C99TD64W7PVCKF0X97TESV",
+      "intent_hash": "sha256:74d1ba1ccf8d3faa260b402fda1faa83ecc86bc8225bfbc053487d6d1ebf400f",
+      "checked_pay_to": "0x811B8434b8365b48373a4620C1b9C8436Ea9833b",
+      "amount_usdc": "0.005",
+      "network": "eip155:8453"
+    },
+    "canonical_scheme": "jcs-rfc8785",
+    "payload_digest": "d8c52141f5383dbfd0e3e0a751a0cc807d852567f91ca4c9870eb630a8b6e70d",
+    "signature_scheme": "ed25519-rfc8032",
+    "signer_public_key": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "public_key_spki_der_base64": "MCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+    "key_discovery_url": "https://x402.baseguard402.xyz/.well-known/x402-decision-key.json",
+    "signature": "129401a5c1d8c3b2e912aada11f24bf4f2e61cd62879f73a1ac19fdb58e6b1aa10fe4a645289cc53a21bc4886c3be745e1a60c82c5f2125c01159efe8034b20e"
+  },
+  "prokura_nachweis_record": {
+    "format": "nachweis/v1",
+    "mandateId": "01M8C99TD64W7PVCKF0X97TESV",
+    "intentHash": "sha256:74d1ba1ccf8d3faa260b402fda1faa83ecc86bc8225bfbc053487d6d1ebf400f",
+    "decision": "step-up",
+    "reasons": [
+      "FOUR_EYES_STEP_UP_REQUIRED"
+    ],
+    "gateState": {
+      "now": "2026-12-23T10:00:00.000Z",
+      "spentThisPeriod": "0.00",
+      "revocationBit": false,
+      "credentialProofValid": true,
+      "stepUpApproved": false
+    }
+  },
+  "expected_verification": {
+    "verified": true,
+    "composed_decision": "step_up",
+    "mandate_id": "01M8C99TD64W7PVCKF0X97TESV",
+    "intent_hash": "sha256:74d1ba1ccf8d3faa260b402fda1faa83ecc86bc8225bfbc053487d6d1ebf400f",
+    "requirement_digest": "38801e2589da3e2158965bcdcff0612dc03e4c17d59b7a8a708829f7ea80fa37",
+    "policy_digest": "821ab605d141bb6a66700a0da0b703cfb1e4e9e0897bc7eaeb89310da715fdd0",
+    "errors": []
+  }
+}

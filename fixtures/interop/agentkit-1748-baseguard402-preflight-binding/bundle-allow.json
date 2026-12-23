@@ -1,0 +1,84 @@
+{
+  "note": "TEST KEY (RFC 8032 Section 7.1 Vector 1 throwaway seed; public key d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a). Not a production key.",
+  "discussion": "https://github.com/coinbase/agentkit/issues/1748",
+  "x402_offer": {
+    "x402Version": 2,
+    "accepts": [
+      {
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "payTo": "0x811B8434b8365b48373a4620C1b9C8436Ea9833b",
+        "amount": "5000"
+      }
+    ]
+  },
+  "selected_requirement_digest": "38801e2589da3e2158965bcdcff0612dc03e4c17d59b7a8a708829f7ea80fa37",
+  "payout_proof": {
+    "checked_field": "payTo",
+    "status": "verified",
+    "level": "dns",
+    "source": "dns",
+    "matched_address": "0x811B8434b8365b48373a4620C1b9C8436Ea9833b",
+    "matched_host": "x402.baseguard402.xyz",
+    "dns_match_scope": "exact",
+    "dns_label_distance": 0,
+    "recommended_action": "allow"
+  },
+  "baseguard402_decision_receipt": {
+    "payload": {
+      "version": "x402-decision-v1",
+      "issued_at": "2026-12-23T10:00:00+00:00",
+      "url": "https://x402.baseguard402.xyz/api/v1/kyb-check",
+      "decision": "allowed",
+      "effective_policy_action": "allow",
+      "reason_codes": [
+        "CANONICAL_HTTP_402",
+        "MANDATE_VALID_WINDOW_OK",
+        "MANDATE_RAIL_X402_ALLOWED",
+        "PAYTO_VERIFIED_DNS",
+        "HOST_ALLOWLIST_MATCH",
+        "WITHIN_PER_TX_CAP"
+      ],
+      "requirement_digest": "38801e2589da3e2158965bcdcff0612dc03e4c17d59b7a8a708829f7ea80fa37",
+      "policy_digest": "08b770f193b36484ced83c0e08cd15677a328aaef334c3da9296ce686de7e9d9",
+      "policy_id": "01M8C99TD64W7PVCKF0X97TESV",
+      "mandate_id": "01M8C99TD64W7PVCKF0X97TESV",
+      "intent_hash": "sha256:74d1ba1ccf8d3faa260b402fda1faa83ecc86bc8225bfbc053487d6d1ebf400f",
+      "checked_pay_to": "0x811B8434b8365b48373a4620C1b9C8436Ea9833b",
+      "amount_usdc": "0.005",
+      "network": "eip155:8453"
+    },
+    "canonical_scheme": "jcs-rfc8785",
+    "payload_digest": "9bd122e76dc595e32e528aef93ef7691ff77c3787b8e8020d2516b11a6290c09",
+    "signature_scheme": "ed25519-rfc8032",
+    "signer_public_key": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "public_key_spki_der_base64": "MCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+    "key_discovery_url": "https://x402.baseguard402.xyz/.well-known/x402-decision-key.json",
+    "signature": "2ac875ca52f92d1d28d3dda33b20ce699aef05c768b760468605e56cead65d7ee14ce3b7864cfcb1212a4e3f812ebc1ebe347785b618a986f98f6def805ff607"
+  },
+  "prokura_nachweis_record": {
+    "format": "nachweis/v1",
+    "mandateId": "01M8C99TD64W7PVCKF0X97TESV",
+    "intentHash": "sha256:74d1ba1ccf8d3faa260b402fda1faa83ecc86bc8225bfbc053487d6d1ebf400f",
+    "decision": "allow",
+    "reasons": [
+      "OK"
+    ],
+    "gateState": {
+      "now": "2026-12-23T10:00:00.000Z",
+      "spentThisPeriod": "0.00",
+      "revocationBit": false,
+      "credentialProofValid": true,
+      "stepUpApproved": false
+    }
+  },
+  "expected_verification": {
+    "verified": true,
+    "composed_decision": "allow",
+    "mandate_id": "01M8C99TD64W7PVCKF0X97TESV",
+    "intent_hash": "sha256:74d1ba1ccf8d3faa260b402fda1faa83ecc86bc8225bfbc053487d6d1ebf400f",
+    "requirement_digest": "38801e2589da3e2158965bcdcff0612dc03e4c17d59b7a8a708829f7ea80fa37",
+    "policy_digest": "08b770f193b36484ced83c0e08cd15677a328aaef334c3da9296ce686de7e9d9",
+    "errors": []
+  }
+}
